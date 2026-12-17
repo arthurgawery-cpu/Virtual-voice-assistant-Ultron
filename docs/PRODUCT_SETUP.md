@@ -12,17 +12,21 @@ python -m playwright install chromium
 
 Windows: scripts/install-full-windows.ps1; alguns plugins são específicos do Linux/X11.
 
-## Modelos de voz e PIN
+## Ollama local
+
+O instalador prepara Ollama, inicia o serviço local, baixa o modelo Qwen 2.5 3B por padrão e seleciona o modelo no Ultron:
 
 ~~~bash
-ultron init
-ultron models download-vad
-ultron models download-whisper --size tiny
-ultron models download-voice --name pt_BR-cadu-medium
-ultron models download-speaker
+./scripts/setup-ollama-linux.sh
+~~~
+
+Passe outro nome de modelo como primeiro argumento ou defina `ULTRON_OLLAMA_MODEL`. O modelo escolhido é executado localmente após o download. Para preparar os modelos de voz:
+
+~~~bash
+./scripts/setup-local-models.sh
+ultron security set-pin
 ultron voice enroll
 ultron voice calibrate
-ultron security set-pin
 ~~~
 
 A calibração solicita amostras de voz do proprietário e de outra pessoa. O limiar estimado deve ser testado novamente em condições reais. Não é proteção anti-spoofing certificada.
@@ -52,16 +56,7 @@ A validação é uma amostra pequena e local; ajuste quantidade de falas, ruído
 
 ## Ollama local
 
-Instale Ollama pelo site oficial e inicie o serviço local. Então:
-
-~~~bash
-ultron ai status
-ultron ai pull qwen2.5:3b
-ultron ai use qwen2.5:3b
-ultron ask "Quais ferramentas locais você pode usar?"
-~~~
-
-O download é explícito. O cliente do Ultron conversa apenas com o serviço em loopback.
+O script `./scripts/setup-ollama-linux.sh` automatiza a instalação oficial, o início do serviço local, o download do modelo e sua seleção. O modelo pode ser trocado passando outro identificador como argumento. O cliente do Ultron conversa apenas com o serviço em loopback; o download exige internet.
 
 ## Ativação dos plugins
 
@@ -126,7 +121,7 @@ ultron routines list
 ultron routines enable ID_DA_ROTINA
 ~~~
 
-Gatilhos: manual, interval e daily. Etapas: notificação, abrir app permitido, volume, brilho, lembrete e condição por dia/horário. No máximo 12 etapas, com condições de um nível.
+Gatilhos: manual, interval e daily. Etapas: notificação, abrir app permitido, abrir URL pública, bloquear a sessão, volume, brilho, lembrete e condição por dia/horário/bateria. No máximo 12 etapas, com condições de um nível.
 
 ## Lembretes com janela fechada
 

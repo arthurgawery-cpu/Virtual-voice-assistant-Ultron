@@ -25,22 +25,17 @@ O instalador prepara as dependências de voz, interface, biometria, documentos, 
 ## Primeiro uso
 
 ~~~bash
-ultron init
-ultron models download-vad
-ultron models download-whisper --size tiny
-ultron models download-voice --name pt_BR-cadu-medium
-ultron models download-speaker
+./scripts/setup-local-models.sh
+ultron security set-pin
 ultron voice enroll
 ultron voice calibrate
-ultron security set-pin
 ~~~
 
-Instale o Ollama localmente pelo site oficial e inicie seu serviço. Depois:
+Instale o Ollama e prepare o modelo local com:
 
 ~~~bash
+./scripts/setup-ollama-linux.sh
 ultron ai status
-ultron ai pull qwen2.5:3b
-ultron ai use qwen2.5:3b
 ultron ask "Resuma as ferramentas disponíveis"
 ~~~
 
@@ -109,7 +104,7 @@ ultron plugins enable automation
 
 ### Documentos
 
-O plugin documents lê DOCX/PDF/XLSX; cria, acrescenta e substitui texto em DOCX; lê e atualiza células XLSX; extrai texto, gira, mescla e divide PDFs. Alterações criam backup. Não é um editor Office completo: macros, arquivos legados .doc/.xls, PDFs criptografados e edição avançada de layout não são suportados. A substituição de texto em DOCX pode simplificar a formatação do parágrafo editado.
+O plugin documents lê DOCX/PDF/XLSX; cria, acrescenta, formata parágrafos e tabelas em DOCX; lê, atualiza células e aplica estilos em XLSX; extrai texto, gira, mescla, divide, reordena, marca páginas e edita metadados de PDFs. Alterações criam backup. Não é um editor Office completo: macros, arquivos legados .doc/.xls, PDFs criptografados e edição avançada de layout não são suportados. A substituição de texto em DOCX pode simplificar a formatação do parágrafo editado.
 
 ### Abas do navegador
 
@@ -130,7 +125,7 @@ O executável pode se chamar chromium-browser ou google-chrome na distribuição
 
 ### Música
 
-Instale mpv (sudo apt install mpv) e indexe sua pasta. Peça ao Ultron para indexar ~/Music, pesquisar faixas, criar playlists e reproduzi-las. A biblioteca é local e não baixa nem contorna DRM.
+Instale mpv (sudo apt install mpv) e indexe sua pasta. Peça ao Ultron para indexar ~/Music, pesquisar faixas, criar playlists e reproduzi-las. O player também expõe estado, fila, anterior/próxima faixa, busca relativa, repetição e remoção de faixas das playlists. A biblioteca é local e não baixa nem contorna DRM.
 
 ### Rotinas
 
