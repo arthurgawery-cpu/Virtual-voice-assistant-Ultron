@@ -1,0 +1,41 @@
+[assistant]
+name = "Ultron"
+language = "pt-BR"
+wake_word = "Ultron"
+
+[audio]
+input_device = -1
+sample_rate = 16000
+channels = 1
+wake_threshold = 0.55
+vad_threshold = 0.50
+silence_seconds = 1.2
+conversation_seconds = 8.0
+max_utterance_seconds = 18.0
+output_volume = 1.0
+speech_rate = 1.0
+
+[security]
+default_policy = "confirm"
+pin_hash = ""
+require_speaker_verification = true
+emergency_stop_hotkey = "ctrl+shift+esc"
+protected_paths = []
+
+[ai]
+provider = "ollama"
+base_url = "http://127.0.0.1:11434"
+model = ""
+allow_network = false
+
+[paths]
+data_dir = "data"
+models_dir = "data/models"
+voice_profile_dir = "data/voice-profile"
+logs_dir = "data/logs"
+memory_db = "data/memory.sqlite3"
+
+[logging]
+level = "INFO"
+max_bytes = 5000000
+backup_count = 3

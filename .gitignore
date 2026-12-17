@@ -1,0 +1,52 @@
+# Ambientes Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Build e ferramentas
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Dados privados do assistente
+data/*
+!data/.gitkeep
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.wav
+*.flac
+*.mp3
+*.onnx
+*.pt
+*.pth
+*.bin
+*.model
+*.safetensors
+
+# Segredos e configurações locais
+.env
+.env.*
+!.env.example
+*.secret
+*.pem
+*.key
+
+# Logs
+*.log
+logs/
+
+# Editores e sistema operacional
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
