@@ -193,13 +193,27 @@ class MemoryStore:
         return [dict(row) for row in rows]
 
     def due_reminders(self, now: str | None = None) -> list[dict[str, Any]]:
-        moment = now or self._now()
+        moment = datetime.fromisoformat(now or self._now())
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=timezone.utc)
+        moment_utc = moment.astimezone(timezone.utc)
+
         with self._connection() as connection:
             rows = connection.execute(
-                "SELECT * FROM reminders WHERE completed = 0 AND remind_at <= ? ORDER BY remind_at",
-                (moment,),
+                "SELECT * FROM reminders WHERE completed = 0 ORDER BY remind_at"
             ).fetchall()
-        return [dict(row) for row in rows]
+
+        due: list[dict[str, Any]] = []
+        for row in rows:
+            try:
+                scheduled = datetime.fromisoformat(str(row["remind_at"]))
+                if scheduled.tzinfo is None:
+                    scheduled = scheduled.replace(tzinfo=timezone.utc)
+                if scheduled.astimezone(timezone.utc) <= moment_utc:
+                    due.append(dict(row))
+            except ValueError:
+                continue
+        return due
 
     def complete_reminder(self, reminder_id: int) -> bool:
         with self._connection() as connection:

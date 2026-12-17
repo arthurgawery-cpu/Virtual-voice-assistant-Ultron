@@ -220,6 +220,7 @@ class VoiceEngine:
         last_voice=0.0
         utterances=0
         frame_seconds=512/self.settings.audio.sample_rate
+        last_reminder_poll=0.0
         try:
             with AudioCapture(
                 device=self.settings.audio.input_device,
@@ -260,6 +261,26 @@ class VoiceEngine:
                         continue
                     now=time.monotonic()
                     playing=self.speaker is not None and self.speaker.is_playing()
+                    if (
+                        self.memory is not None
+                        and self.speaker is not None
+                        and not playing
+                        and now-last_reminder_poll>=5.0
+                    ):
+                        last_reminder_poll=now
+                        for reminder in self.memory.due_reminders():
+                            try:
+                                self.speaker.start(
+                                    f"Lembrete: {reminder['message']}",
+                                    self.settings.audio.output_volume,
+                                    self.settings.audio.speech_rate,
+                                )
+                            except Exception as exc:
+                                self.logger.warning("Falha ao anunciar lembrete: %s",exc)
+                            else:
+                                self.memory.complete_reminder(int(reminder["id"]))
+                                playing=self.speaker.is_playing()
+                                break
                     if (
                         not recording and not playing and active_until<=now
                         and self.wake is not None and self.wake.score(block)>=self.settings.voice.wake_model_threshold
