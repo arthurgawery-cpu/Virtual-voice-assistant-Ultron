@@ -138,7 +138,10 @@ class VoiceEngine:
         if self.speaker is not None:
             try:
                 self.speaker.start(
-                    f"Confirma a ação {action}? Diga confirmar ou cancelar.",
+                    (
+                        f"Confirma a ação {action}? Para autorizar, diga: "
+                        "eu confirmo esta ação. Para cancelar, diga: eu cancelo esta ação."
+                    ),
                     self.settings.audio.output_volume,
                     self.settings.audio.speech_rate,
                 )
@@ -178,7 +181,11 @@ class VoiceEngine:
         if not self._verify(audio):
             return False
         phrase=normalize_text(self.transcriber.transcribe(audio))
-        return phrase in {"confirmar","confirmo","sim","autorizo","pode executar"}
+        return phrase in {
+            "eu confirmo esta acao",
+            "confirmo esta acao",
+            "eu autorizo esta acao",
+        }
 
     def _pin_callback(self)->str | None:
         if not sys.stdin.isatty():
