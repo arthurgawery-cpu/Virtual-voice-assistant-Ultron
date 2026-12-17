@@ -126,6 +126,7 @@ class VoiceEngine:
         active_until = 0.0
         recording = False
         recorded: list[Any] = []
+        recorded_during_playback = False
         last_voice = 0.0
         total_utterances = 0
         frame_seconds = 512 / self.settings.audio.sample_rate
@@ -181,6 +182,7 @@ class VoiceEngine:
                         self._pre_roll.append(block)
                         if score >= self.settings.audio.vad_threshold:
                             recording = True
+                            recorded_during_playback = playing
                             recorded = list(self._pre_roll)
                             last_voice = now
                     else:
@@ -194,6 +196,8 @@ class VoiceEngine:
                     ):
                         transcript = self._transcribe(recorded)
                         recording = False
+                        came_from_playback = recorded_during_playback
+                        recorded_during_playback = False
                         recorded = []
                         self._pre_roll.clear()
                         self.vad.reset()
@@ -202,11 +206,11 @@ class VoiceEngine:
                             print(f"Você: {transcript}")
                             total_utterances += 1
                             active_until = time.monotonic() + self.settings.audio.conversation_seconds
-                            if playing and is_cancel_phrase(transcript):
+                            if (playing or came_from_playback) and is_cancel_phrase(transcript):
                                 if self.speaker is not None:
                                     self.speaker.stop()
                                 print("Fala interrompida por comando de voz.")
-                            elif not playing and self.speaker is not None:
+                            elif not playing and not came_from_playback and self.speaker is not None:
                                 try:
                                     self.speaker.start(
                                         f"Você disse: {transcript}",
