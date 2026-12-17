@@ -288,8 +288,16 @@ class VoiceEngine:
                                 playing=self.speaker.is_playing()
                                 break
                     if (
-                        not recording and not playing and active_until<=now
-                        and self.wake is not None and self.wake.score(block)>=getattr(self.wake,"threshold",self.settings.voice.wake_model_threshold)
+                        not recording
+                        and not playing
+                        and active_until <= now
+                        and self.wake is not None
+                        and self.wake.score(block)
+                        >= getattr(
+                            self.wake,
+                            "threshold",
+                            self.settings.voice.wake_model_threshold,
+                        )
                     ):
                         active_until=now+self.settings.audio.conversation_seconds
                         print("Ultron ativo. Pode falar.")
