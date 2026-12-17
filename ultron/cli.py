@@ -363,9 +363,9 @@ def _wake_command(args:argparse.Namespace,settings:Settings)->int:
         print(f"Amostras positivas: {counts['positive']}")
         print(f"Amostras negativas: {counts['negative']}")
         print(f"Modelo ONNX: {'instalado' if model.is_file() else 'ainda não treinado'} ({model})")
-        metadata=model.with_name("ultron.metadata.json")
-        if metadata.is_file():
-            print(metadata.read_text(encoding="utf-8"))
+        metadata_path=model.with_name("ultron.metadata.json")
+        if metadata_path.is_file():
+            print(metadata_path.read_text(encoding="utf-8"))
         return 0
     if args.wake_command=="collect":
         if not 1<=args.count<=100:
@@ -386,12 +386,15 @@ def _wake_command(args:argparse.Namespace,settings:Settings)->int:
         return 0
     if args.wake_command=="train":
         try:
-            metadata=train_custom_wakeword(settings)
+            training_stats=train_custom_wakeword(settings)
         except Exception as exc:
             print(f"Falha no treinamento ONNX: {exc}",file=sys.stderr)
             return 1
-        print(f"Detector ONNX treinado em {metadata['created_at']}")
-        print(f"Limiar: {metadata['threshold']:.2f} | acurácia de validação: {metadata['validation_balanced_accuracy']:.1%}")
+        print(f"Detector ONNX treinado em {training_stats['created_at']}")
+        print(
+            f"Limiar: {training_stats['threshold']:.2f} | "
+            f"acurácia de validação: {training_stats['validation_balanced_accuracy']:.1%}"
+        )
         print("Teste no ambiente real e ajuste a coleta se houver falsos disparos.")
         return 0
     if not _confirm("apagar todas as amostras locais da wake word"):

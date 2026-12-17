@@ -7,7 +7,7 @@ import random
 import wave
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from uuid import uuid4
 
 import numpy as np
@@ -101,7 +101,7 @@ def audio_features(audio: Any) -> np.ndarray:
     mean = float(logged.mean())
     deviation = max(float(logged.std()), 1e-4)
     normalized = np.clip((logged - mean) / deviation, -5.0, 5.0)
-    return normalized.astype(np.float32)[None, None, :, :]
+    return cast(np.ndarray, normalized.astype(np.float32)[None, None, :, :])
 
 
 def _read_wav(path: Path) -> np.ndarray:
