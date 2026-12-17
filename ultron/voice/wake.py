@@ -43,7 +43,9 @@ class WakeWordDetector:
                 embedding_model_path=str(embedding),
             )
         except Exception as exc:
-            raise WakeWordUnavailableError(f"Falha ao carregar o detector personalizado: {exc}") from exc
+            raise WakeWordUnavailableError(
+                f"Falha ao carregar o detector personalizado: {exc}"
+            ) from exc
         self._buffer: list[Any] = []
         self._np: Any = __import__("numpy")
 

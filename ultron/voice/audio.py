@@ -46,7 +46,9 @@ class AudioCapture:
         try:
             import sounddevice as sd
         except ImportError as exc:
-            raise AudioError("sounddevice ausente. Instale com: python -m pip install -e '.[audio]'.") from exc
+            raise AudioError(
+                "sounddevice ausente. Instale com: python -m pip install -e '.[audio]'."
+            ) from exc
 
         try:
             self._stream = sd.InputStream(

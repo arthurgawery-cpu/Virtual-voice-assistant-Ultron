@@ -42,7 +42,10 @@ def _download_verified(
         headers={"User-Agent": "Ultron-Local-Voice-Assistant/0.2.0"},
     )
     try:
-        with urllib.request.urlopen(request, timeout=45) as response, temporary.open("wb") as output:
+        with (
+            urllib.request.urlopen(request, timeout=45) as response,
+            temporary.open("wb") as output,
+        ):
             while chunk := response.read(1024 * 1024):
                 received += len(chunk)
                 if received > maximum_size:
@@ -51,7 +54,8 @@ def _download_verified(
                 digest.update(chunk)
         if expected_size is not None and received != expected_size:
             raise RuntimeError(
-                f"Tamanho inválido para {destination.name}: esperado {expected_size}, recebido {received}."
+                f"Tamanho inválido para {destination.name}: "
+                f"esperado {expected_size}, recebido {received}."
             )
         if expected_md5 and digest.hexdigest().lower() != expected_md5.lower():
             raise RuntimeError(f"Hash MD5 inválido para {destination.name}; arquivo descartado.")
@@ -121,7 +125,9 @@ def download_piper_voice(settings: Settings, voice_name: str) -> str:
         with urllib.request.urlopen(request, timeout=30) as response:
             manifest = json.loads(response.read().decode("utf-8"))
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"Não foi possível consultar o manifesto oficial de vozes: {exc}") from exc
+        raise RuntimeError(
+            f"Não foi possível consultar o manifesto oficial de vozes: {exc}"
+        ) from exc
 
     voice_data = manifest.get(voice_name)
     if not isinstance(voice_data, dict):
@@ -160,7 +166,10 @@ def download_piper_voice(settings: Settings, voice_name: str) -> str:
 
     required = {f"{voice_name}.onnx", f"{voice_name}.onnx.json", "MODEL_CARD"}
     if not required.issubset(downloaded):
-        raise RuntimeError(f"Arquivos essenciais ausentes no manifesto: {sorted(required - set(downloaded))}")
+        missing = sorted(required - set(downloaded))
+        raise RuntimeError(
+            f"Arquivos essenciais ausentes no manifesto: {missing}"
+        )
     card = downloaded["MODEL_CARD"].read_text(encoding="utf-8", errors="replace").casefold()
     if "rdh" not in card or "lessac" in card:
         raise RuntimeError(

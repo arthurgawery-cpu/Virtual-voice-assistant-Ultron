@@ -64,7 +64,9 @@ class VoiceEngine:
 
     def _path(self, value: str) -> Path:
         candidate = Path(value).expanduser()
-        return candidate.resolve() if candidate.is_absolute() else (self.settings.project_root / candidate).resolve()
+        if candidate.is_absolute():
+            return candidate.resolve()
+        return (self.settings.project_root / candidate).resolve()
 
     def _start_terminal_controls(self) -> None:
         def read_commands() -> None:
@@ -121,7 +123,8 @@ class VoiceEngine:
             print("Palavra de ativação personalizada ativa. Atalho continua disponível.")
         else:
             print("Ultron aguardando ativação pelo atalho.")
-        print("Pressione q + ENTER no terminal para encerrar." if self.push_to_talk or not hotkeys_available else "")
+        if self.push_to_talk or not hotkeys_available:
+            print("Pressione q + ENTER no terminal para encerrar.")
 
         active_until = 0.0
         recording = False
@@ -165,7 +168,12 @@ class VoiceEngine:
                     now = time.monotonic()
                     playing = self.speaker is not None and self.speaker.is_playing()
 
-                    if not recording and not playing and active_until <= now and self.wake is not None:
+                    if (
+                        not recording
+                        and not playing
+                        and active_until <= now
+                        and self.wake is not None
+                    ):
                         if self._detect_wakeword(block):
                             active_until = now + self.settings.audio.conversation_seconds
                             print("Ultron ativo. Pode falar.")
@@ -192,7 +200,8 @@ class VoiceEngine:
 
                     if recording and (
                         now - last_voice >= self.settings.audio.silence_seconds
-                        or len(recorded) * frame_seconds >= self.settings.audio.max_utterance_seconds
+                        or len(recorded) * frame_seconds
+                        >= self.settings.audio.max_utterance_seconds
                     ):
                         transcript = self._transcribe(recorded)
                         recording = False
@@ -205,12 +214,18 @@ class VoiceEngine:
                         if transcript:
                             print(f"Você: {transcript}")
                             total_utterances += 1
-                            active_until = time.monotonic() + self.settings.audio.conversation_seconds
+                            active_until = (
+                                time.monotonic() + self.settings.audio.conversation_seconds
+                            )
                             if (playing or came_from_playback) and is_cancel_phrase(transcript):
                                 if self.speaker is not None:
                                     self.speaker.stop()
                                 print("Fala interrompida por comando de voz.")
-                            elif not playing and not came_from_playback and self.speaker is not None:
+                            elif (
+                                not playing
+                                and not came_from_playback
+                                and self.speaker is not None
+                            ):
                                 try:
                                     self.speaker.start(
                                         f"Você disse: {transcript}",
@@ -236,7 +251,10 @@ class VoiceEngine:
                         print("Modo conversa encerrado.")
 
                     if capture.dropped_frames and capture.dropped_frames % 20 == 0:
-                        self.logger.warning("%d blocos de áudio descartados por sobrecarga.", capture.dropped_frames)
+                        self.logger.warning(
+                            "%d blocos de áudio descartados por sobrecarga.",
+                            capture.dropped_frames,
+                        )
 
         except KeyboardInterrupt:
             print("\nEncerrando Ultron...")

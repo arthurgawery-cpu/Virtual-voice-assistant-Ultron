@@ -6,7 +6,6 @@ import io
 import logging
 import wave
 from pathlib import Path
-from typing import Any
 
 
 class SpeechUnavailableError(RuntimeError):
@@ -91,6 +90,9 @@ class PiperSpeaker:
 
             sd.stop()
         except Exception as exc:
-            logging.getLogger("ultron.voice.tts").warning("Falha ao interromper reprodução: %s", exc)
+            logging.getLogger("ultron.voice.tts").warning(
+                "Falha ao interromper reprodução: %s",
+                exc,
+            )
         finally:
             self._playing = False

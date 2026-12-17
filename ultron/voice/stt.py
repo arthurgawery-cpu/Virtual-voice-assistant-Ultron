@@ -17,7 +17,8 @@ class WhisperTranscriber:
         path = Path(model_path).expanduser()
         if not (path / "model.bin").is_file():
             raise TranscriptionUnavailableError(
-                f"Modelo Whisper não encontrado em {path}. Execute: ultron models download-whisper --size tiny"
+                f"Modelo Whisper não encontrado em {path}. "
+                "Execute: ultron models download-whisper --size tiny"
             )
         try:
             from faster_whisper import WhisperModel
@@ -34,7 +35,9 @@ class WhisperTranscriber:
                 num_workers=1,
             )
         except Exception as exc:
-            raise TranscriptionUnavailableError(f"Não foi possível carregar o Whisper: {exc}") from exc
+            raise TranscriptionUnavailableError(
+                f"Não foi possível carregar o Whisper: {exc}"
+            ) from exc
 
     def transcribe(self, audio: Any) -> str:
         """Transcreve áudio float32 mono 16 kHz e retorna texto limpo."""

@@ -4,11 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from ultron.config import load_settings
 from ultron.voice.models import _download_verified
 
 
-def test_download_verified_rejects_zero_byte_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_download_verified_rejects_zero_byte_files(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from ultron.voice import models
 
     class EmptyResponse:
