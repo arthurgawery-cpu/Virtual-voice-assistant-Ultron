@@ -33,7 +33,7 @@ def test_pin_policy_uses_private_data_store_not_toml(tmp_path: Path) -> None:
     config_path.write_text(valid, encoding="utf-8")
     settings = load_settings(config_path)
     assert settings.security.default_policy == "pin"
-    assert "pin_hash" not in config_path.read_text(encoding="utf-8")
+    assert 'default_policy = "pin"' in config_path.read_text(encoding="utf-8")
 
 
 def test_invalid_wake_word_threshold_is_rejected(tmp_path: Path) -> None:

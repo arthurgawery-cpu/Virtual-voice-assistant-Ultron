@@ -32,7 +32,6 @@ noise_reduction = true
 
 [security]
 default_policy = "confirm"
-pin_hash = ""
 require_speaker_verification = true
 speaker_model_path = "data/models/speaker-ecapa"
 speaker_profile_path = "data/voice-profile/profile.npz"
