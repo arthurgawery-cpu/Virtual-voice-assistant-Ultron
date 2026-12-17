@@ -42,7 +42,7 @@ O pull baixa o modelo pela internet de forma explícita. O cliente de conversa s
 
 ## Plugins
 
-Revise os pedidos antes da ativação:
+Revise os pedidos antes da ativação. O plugin developer executa pytest local e exige PIN; browser abre pesquisa externa após confirmação.
 
 ~~~bash
 ultron plugins list
@@ -50,6 +50,8 @@ ultron plugins info system
 ultron plugins enable system
 ultron plugins enable files
 ultron plugins enable productivity
+ultron plugins enable browser
+ultron plugins enable developer
 ~~~
 
 Plugins Python executam com os privilégios do usuário. Permissões do manifesto não são sandbox do sistema operacional.

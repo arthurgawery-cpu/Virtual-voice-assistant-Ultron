@@ -1,4 +1,5 @@
 import shutil
+import zipfile
 from dataclasses import replace
 from pathlib import Path
 
@@ -44,3 +45,41 @@ def test_plugin_parameter_schema_blocks_out_of_range_value(tmp_path: Path, monke
     manager.enable("system")
     outcome = manager.execute("system.set_volume", {"percent": 101}, confirm=lambda _name: True)
     assert outcome["ok"] is False
+
+
+def test_file_plugin_archives_and_blocks_zip_slip(tmp_path: Path, monkeypatch) -> None:
+    manager = create_manager(tmp_path, monkeypatch)
+    manager.enable("files")
+    home = Path.home()
+    source = home / "Documents" / "project"
+    source.mkdir(parents=True)
+    (source / "readme.txt").write_text("arquivo local", encoding="utf-8")
+    archive = home / "Documents" / "project.zip"
+
+    created = manager.execute(
+        "files.archive",
+        {"source": str(source), "destination": str(archive)},
+        confirm=lambda _action: True,
+    )
+    assert created["ok"] is True
+
+    destination = home / "Documents" / "extracted"
+    extracted = manager.execute(
+        "files.unarchive",
+        {"source": str(archive), "destination": str(destination)},
+        confirm=lambda _action: True,
+    )
+    assert extracted["ok"] is True
+    assert (destination / "project" / "readme.txt").read_text(encoding="utf-8") == "arquivo local"
+
+    unsafe_zip = home / "Documents" / "unsafe.zip"
+    with zipfile.ZipFile(unsafe_zip, "w") as malicious:
+        malicious.writestr("../outside.txt", "não deve sair da pasta")
+    unsafe_target = home / "Documents" / "unsafe-out"
+    blocked = manager.execute(
+        "files.unarchive",
+        {"source": str(unsafe_zip), "destination": str(unsafe_target)},
+        confirm=lambda _action: True,
+    )
+    assert blocked["ok"] is False
+    assert not (home / "Documents" / "outside.txt").exists()

@@ -44,7 +44,7 @@ Cada etapa precisa ter implementação, testes, instruções de instalação e c
 - Políticas livre, confirmação falada e PIN digitado com scrypt.
 - Proteção de caminhos, backup antes da edição, lixeira e undo.
 - Atalho de emergência, auditoria e bloqueio de ações sem TTY para PIN.
-- Plugins para sistema, arquivos e produtividade; ferramentas em allowlist.
+- Plugins para sistema, arquivos, produtividade, pesquisa web e desenvolvimento; ferramentas em allowlist e sem terminal genérico.
 - Conteúdo de arquivos tratado como dado não confiável.
 
 ## Etapa 6 — Plugins e memória (implementada)
@@ -53,6 +53,7 @@ Cada etapa precisa ter implementação, testes, instruções de instalação e c
 - Instalação desativada por padrão, enable/disable/reload/remove.
 - Erros de plugin isolados no processo principal.
 - SQLite para preferências, notas, tarefas, lembretes e auditoria.
+- Arquivos ZIP com validação de path traversal; Git status/log e pytest com PIN.
 - Métricas de biometria e comandos de gestão.
 
 ## Etapa 7 — Interface e distribuição (base implementada)
