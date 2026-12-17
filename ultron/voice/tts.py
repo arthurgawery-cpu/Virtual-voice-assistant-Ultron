@@ -43,7 +43,7 @@ class PiperSpeaker:
 
         buffer = io.BytesIO()
         synthesis = SynthesisConfig(
-            volume=max(0.0, min(2.0, volume)),
+            volume=max(0.0, min(1.0, volume)),
             length_scale=1.0 / max(0.5, min(2.0, speech_rate)),
         )
         try:

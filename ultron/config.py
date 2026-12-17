@@ -156,8 +156,8 @@ def _validate(settings: Settings) -> None:
         raise ConfigError("[audio].conversation_seconds deve estar entre 1 e 60 segundos.")
     if not 1 <= audio.max_utterance_seconds <= 120:
         raise ConfigError("[audio].max_utterance_seconds deve estar entre 1 e 120 segundos.")
-    if not 0.0 <= audio.output_volume <= 2.0:
-        raise ConfigError("[audio].output_volume deve estar entre 0 e 2.")
+    if not 0.0 <= audio.output_volume <= 1.0:
+        raise ConfigError("[audio].output_volume deve estar entre 0 e 1.")
     if not 0.5 <= audio.speech_rate <= 2.0:
         raise ConfigError("[audio].speech_rate deve estar entre 0.5 e 2.")
 

@@ -472,7 +472,7 @@ def _productivity_command(args:argparse.Namespace,settings:Settings)->int:
     return 0
 
 
-def _timer(args:argparse.Namespace)->int:
+def _timer(args:argparse.Namespace, settings:Settings)->int:
     match=re.fullmatch(r"(\d+)(s|m|h)",args.duration.lower())
     if not match:
         print("Duração inválida. Use 30s, 5m ou 1h.",file=sys.stderr)
@@ -541,7 +541,7 @@ def _main(argv:Sequence[str]|None=None)->int:
     if args.command in {"notes","tasks","reminders"}:
         return _productivity_command(args,settings)
     if args.command=="timer":
-        return _timer(args)
+        return _timer(args,settings)
     if args.command=="speak":
         return _speak(" ".join(args.text),settings)
     if args.command=="ask":
