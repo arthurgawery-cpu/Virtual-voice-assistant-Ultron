@@ -12,7 +12,7 @@ from ultron.paths import get_runtime_paths, prepare_runtime_directories
 def configure_logging(settings: Settings) -> logging.Logger:
     """Configura logs no diretório privado data/logs."""
 
-    paths = prepare_runtime_directories(settings)
+    prepare_runtime_directories(settings)
     logger = logging.getLogger("ultron")
     logger.setLevel(settings.logging.level.upper())
     logger.propagate = False
