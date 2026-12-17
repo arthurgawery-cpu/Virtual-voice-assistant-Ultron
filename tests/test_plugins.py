@@ -33,6 +33,10 @@ def test_plugins_are_disabled_until_granted(tmp_path: Path, monkeypatch) -> None
     names = [item["function"]["name"] for item in manager.tool_definitions()]
     assert "productivity.note_add" in names
     assert "productivity.task_add" not in names
+    manager.enable("developer", ["developer.git.read"])
+    names = [item["function"]["name"] for item in manager.tool_definitions()]
+    assert "developer.git_status" in names
+    assert "developer.run_tests" not in names
 
 
 def test_plugin_parameter_schema_blocks_out_of_range_value(tmp_path: Path, monkeypatch) -> None:

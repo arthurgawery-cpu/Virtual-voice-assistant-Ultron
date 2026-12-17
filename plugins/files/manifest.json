@@ -211,6 +211,54 @@
         "properties": {},
         "additionalProperties": false
       }
+    },
+    {
+      "name": "files.archive",
+      "description": "Cria um ZIP de arquivo ou pasta dentro da pasta pessoal.",
+      "risk": "confirm",
+      "permissions": [
+        "files.write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "destination"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "files.unarchive",
+      "description": "Extrai um ZIP seguro dentro da pasta pessoal, bloqueando caminhos de saída.",
+      "risk": "confirm",
+      "permissions": [
+        "files.write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "destination"
+        ],
+        "additionalProperties": false
+      }
     }
   ]
 }

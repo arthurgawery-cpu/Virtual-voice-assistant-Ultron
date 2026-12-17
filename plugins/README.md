@@ -29,3 +29,9 @@ O manifesto declara nome, versão, descrição, comandos, schemas, permissões e
 ## Limite de segurança
 
 Permissões e riscos são controles de aplicação, não sandbox de sistema operacional. Plugins são código Python e, após habilitados, executam com os privilégios do usuário. Erros de execução são capturados e não encerram o assistente, mas código malicioso pode acessar recursos do processo. Instale apenas código revisado e confiável; use VM/contêiner para plugins não confiáveis.
+
+
+## Plugins adicionais
+
+- `browser`: abre pesquisas DuckDuckGo no navegador padrão, sempre após confirmação. O acesso à internet é explícito.
+- `developer`: lê `git status` e `git log` em projetos locais; executa apenas pytest em projeto Python e exige PIN, pois testes podem executar código do repositório.

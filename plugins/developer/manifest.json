@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "id": "developer",
+  "name": "Developer Tools",
+  "version": "1.0.0",
+  "description": "Leitura de estado Git e execução controlada de testes de projetos Python locais.",
+  "entrypoint": "plugin.py",
+  "permissions": [
+    "developer.git.read",
+    "developer.tests"
+  ],
+  "commands": [
+    {
+      "name": "developer.git_status",
+      "description": "Mostra git status de um repositório dentro da pasta pessoal.",
+      "risk": "free",
+      "permissions": [
+        "developer.git.read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "developer.git_log",
+      "description": "Mostra os últimos commits de um repositório dentro da pasta pessoal.",
+      "risk": "free",
+      "permissions": [
+        "developer.git.read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "developer.run_tests",
+      "description": "Executa pytest em um projeto Python local; testes podem executar código do repositório e exigem PIN.",
+      "risk": "pin",
+      "permissions": [
+        "developer.tests"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

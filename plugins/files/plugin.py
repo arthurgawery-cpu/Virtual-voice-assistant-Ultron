@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import os
 import shutil
+import stat
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -78,6 +80,58 @@ class Plugin:
                 destination.parent.mkdir(parents=True,exist_ok=True)
                 source.rename(destination)
                 return {"ok":True,"message":f"Arquivo renomeado/movido para {destination}."}
+            if command == "files.archive":
+                source = security.safe_user_path(str(parameters["source"]), allow_missing=False)
+                destination = security.safe_user_path(str(parameters["destination"]))
+                if not source.exists() or destination.exists():
+                    return {"ok": False, "message": "Origem inválida ou destino já existente."}
+                if source == destination or source in destination.parents:
+                    return {"ok": False, "message": "O ZIP não pode ser criado dentro da própria origem."}
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                count = 0
+                with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                    if source.is_file():
+                        archive.write(source, arcname=source.name)
+                        count = 1
+                    else:
+                        for current, folders, names in os.walk(source):
+                            folders[:] = [
+                                name for name in folders
+                                if not (Path(current) / name).is_symlink()
+                            ]
+                            for name in names:
+                                item = Path(current) / name
+                                if item.is_symlink():
+                                    continue
+                                count += 1
+                                if count > 10000:
+                                    raise ValueError("A pasta excede o limite de 10.000 arquivos.")
+                                archive.write(item, arcname=item.relative_to(source.parent))
+                return {"ok": True, "message": f"Arquivo compactado em {destination} ({count} item(ns))."}
+
+            if command == "files.unarchive":
+                source = security.safe_user_path(str(parameters["source"]), allow_missing=False)
+                destination = security.safe_user_path(str(parameters["destination"]))
+                if not source.is_file() or not zipfile.is_zipfile(source):
+                    return {"ok": False, "message": "A origem precisa ser um arquivo ZIP válido."}
+                destination.mkdir(parents=True, exist_ok=True)
+                base = destination.resolve()
+                with zipfile.ZipFile(source) as archive:
+                    members = archive.infolist()
+                    if len(members) > 10000:
+                        return {"ok": False, "message": "O ZIP excede 10.000 itens."}
+                    if sum(member.file_size for member in members) > 500 * 1024 * 1024:
+                        return {"ok": False, "message": "O ZIP excede o limite de 500 MB descompactados."}
+                    for member in members:
+                        mode = member.external_attr >> 16
+                        if stat.S_ISLNK(mode):
+                            return {"ok": False, "message": "O ZIP contém link simbólico e foi bloqueado."}
+                        target = (base / member.filename).resolve()
+                        if target != base and base not in target.parents:
+                            return {"ok": False, "message": "O ZIP contém caminho que sai da pasta de destino."}
+                    archive.extractall(base)
+                return {"ok": True, "message": f"ZIP extraído em {base} ({len(members)} item(ns))."}
+
             if command == "files.trash":
                 target = security.move_to_trash(str(parameters["path"]))
                 return {"ok":True,"message":f"Item enviado para lixeira reversível: {target.name}"}

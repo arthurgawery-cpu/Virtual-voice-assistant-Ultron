@@ -8,7 +8,10 @@
   "permissions": [
     "system.read",
     "system.volume",
-    "apps.launch"
+    "apps.launch",
+    "system.brightness",
+    "system.lock",
+    "system.power"
   ],
   "commands": [
     {
@@ -69,6 +72,93 @@
         "required": [
           "app"
         ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "system.battery",
+      "description": "Mostra nível da bateria e estado de carregamento, quando disponível.",
+      "risk": "free",
+      "permissions": [
+        "system.read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "system.set_brightness",
+      "description": "Define brilho da tela entre 0 e 100 por cento usando brightnessctl.",
+      "risk": "confirm",
+      "permissions": [
+        "system.brightness"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "percent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "percent"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "system.lock",
+      "description": "Bloqueia a sessão de desktop atual.",
+      "risk": "confirm",
+      "permissions": [
+        "system.lock"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "system.suspend",
+      "description": "Suspende o computador. A ação exige confirmação falada.",
+      "risk": "confirm",
+      "permissions": [
+        "system.power"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "system.shutdown",
+      "description": "Desliga o computador. A ação exige PIN.",
+      "risk": "pin",
+      "permissions": [
+        "system.power"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "system.restart",
+      "description": "Reinicia o computador. A ação exige PIN.",
+      "risk": "pin",
+      "permissions": [
+        "system.power"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
         "additionalProperties": false
       }
     }

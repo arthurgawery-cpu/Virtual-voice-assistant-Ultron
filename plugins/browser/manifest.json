@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "browser",
+  "name": "Browser Search",
+  "version": "1.0.0",
+  "description": "Pesquisa na web usando o navegador padrão. Exige confirmação porque abre páginas externas.",
+  "entrypoint": "plugin.py",
+  "permissions": [
+    "browser.search"
+  ],
+  "commands": [
+    {
+      "name": "browser.search",
+      "description": "Abre uma pesquisa web no navegador padrão usando a consulta fornecida.",
+      "risk": "confirm",
+      "permissions": [
+        "browser.search"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

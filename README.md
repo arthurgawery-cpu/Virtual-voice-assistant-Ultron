@@ -45,9 +45,11 @@ ultron plugins info system
 ultron plugins enable system
 ultron plugins enable files
 ultron plugins enable productivity
+ultron plugins enable browser
+ultron plugins enable developer
 ~~~
 
-system: status, volume e abertura de aplicativos allowlist. files: operações dentro da pasta pessoal, backups e lixeira reversível. productivity: notas, tarefas e lembretes SQLite.
+system: status, volume e abertura de aplicativos allowlist. files: operações dentro da pasta pessoal, backups e lixeira reversível. productivity: notas, tarefas e lembretes SQLite. browser: pesquisa no navegador após confirmação. developer: Git status/log e pytest local com PIN.
 
 Plugins Python habilitados executam com os privilégios do usuário. Grants não são sandbox de sistema operacional; habilite apenas código confiável.
 
@@ -81,7 +83,7 @@ Atalhos: Ctrl+Espaço ativa, Ctrl+Alt+Espaço interrompe, Ctrl+Shift+Esc para tu
 - Não existe classificador Ultron em português incluso; treine o ONNX próprio. Mantenha ativação por atalho até então.
 - ECAPA não é sistema anti-spoofing certificado; calibre limiar e teste com amostras genuínas/estranhas.
 - Lembretes são persistidos e entregues enquanto o assistente está aberto, não quando o processo está desligado.
-- Controle completo de abas/janelas, Office/PDF avançado, envio de mensagens e terminal genérico não estão incluídos.
+- Compactação/extração ZIP com defesa contra path traversal, status de bateria, brilho, bloqueio e energia em Linux, busca do navegador e ferramentas Git/pytest foram adicionados aos plugins. Controle completo de abas/janelas, Office/PDF avançado, envio de mensagens e terminal genérico não estão incluídos.
 - Teste áudio, biometria, atalhos e GUI no PC físico antes de usar ações sensíveis.
 
 ## Testes
