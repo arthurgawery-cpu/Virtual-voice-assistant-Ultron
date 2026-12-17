@@ -5,19 +5,367 @@
   "version": "1.0.0",
   "description": "Biblioteca local de áudio, playlists persistentes e controle do mpv.",
   "entrypoint": "plugin.py",
-  "permissions": ["music.library", "music.playback", "music.playlists"],
+  "permissions": [
+    "music.library",
+    "music.playback",
+    "music.playlists"
+  ],
   "commands": [
-    {"name":"music.scan","description":"Indexa músicas em uma pasta local, por padrão ~/Music.","risk":"confirm","permissions":["music.library"],"parameters":{"type":"object","properties":{"folder":{"type":"string","maxLength":1024}},"additionalProperties":false}},
-    {"name":"music.search","description":"Pesquisa arquivos indexados por nome ou artista.","risk":"free","permissions":["music.library"],"parameters":{"type":"object","properties":{"query":{"type":"string","maxLength":120}},"required":["query"],"additionalProperties":false}},
-    {"name":"music.play","description":"Reproduz uma faixa pelo caminho absoluto ou da biblioteca.","risk":"confirm","permissions":["music.playback"],"parameters":{"type":"object","properties":{"path":{"type":"string","minLength":1,"maxLength":1024}},"required":["path"],"additionalProperties":false}},
-    {"name":"music.pause","description":"Alterna pausa e reprodução no mpv.","risk":"free","permissions":["music.playback"],"parameters":{"type":"object","properties":{},"additionalProperties":false}},
-    {"name":"music.stop","description":"Interrompe a faixa atual.","risk":"confirm","permissions":["music.playback"],"parameters":{"type":"object","properties":{},"additionalProperties":false}},
-    {"name":"music.next","description":"Avança para a próxima faixa na fila do mpv.","risk":"free","permissions":["music.playback"],"parameters":{"type":"object","properties":{},"additionalProperties":false}},
-    {"name":"music.volume","description":"Define volume do mpv entre 0 e 100.","risk":"confirm","permissions":["music.playback"],"parameters":{"type":"object","properties":{"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["percent"],"additionalProperties":false}},
-    {"name":"music.playlist_create","description":"Cria uma playlist local vazia.","risk":"confirm","permissions":["music.playlists"],"parameters":{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":80}},"required":["name"],"additionalProperties":false}},
-    {"name":"music.playlist_add","description":"Adiciona uma faixa local a uma playlist.","risk":"confirm","permissions":["music.playlists"],"parameters":{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":80},"path":{"type":"string","minLength":1,"maxLength":1024}},"required":["name","path"],"additionalProperties":false}},
-    {"name":"music.playlist_list","description":"Lista playlists salvas e quantidades de faixas.","risk":"free","permissions":["music.playlists"],"parameters":{"type":"object","properties":{},"additionalProperties":false}},
-    {"name":"music.playlist_play","description":"Carrega uma playlist local no mpv.","risk":"confirm","permissions":["music.playlists","music.playback"],"parameters":{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":80}},"required":["name"],"additionalProperties":false}},
-    {"name":"music.playlist_delete","description":"Apaga uma playlist local sem remover os arquivos musicais.","risk":"confirm","permissions":["music.playlists"],"parameters":{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":80}},"required":["name"],"additionalProperties":false}}
+    {
+      "name": "music.scan",
+      "description": "Indexa músicas em uma pasta local, por padrão ~/Music.",
+      "risk": "confirm",
+      "permissions": [
+        "music.library"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "folder": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "music.search",
+      "description": "Pesquisa arquivos indexados por nome ou artista.",
+      "risk": "free",
+      "permissions": [
+        "music.library"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "music.play",
+      "description": "Reproduz uma faixa pelo caminho absoluto ou da biblioteca.",
+      "risk": "confirm",
+      "permissions": [
+        "music.playback"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "music.pause",
+      "description": "Alterna pausa e reprodução no mpv.",
+      "risk": "free",
+      "permissions": [
+        "music.playback"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "music.stop",
+      "description": "Interrompe a faixa atual.",
+      "risk": "confirm",
+      "permissions": [
+        "music.playback"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "music.next",
+      "description": "Avança para a próxima faixa na fila do mpv.",
+      "risk": "free",
+      "permissions": [
+        "music.playback"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "music.volume",
+      "description": "Define volume do mpv entre 0 e 100.",
+      "risk": "confirm",
+      "permissions": [
+        "music.playback"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "percent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "percent"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "music.playlist_create",
+      "description": "Cria uma playlist local vazia.",
+      "risk": "confirm",
+      "permissions": [
+        "music.playlists"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "music.playlist_add",
+      "description": "Adiciona uma faixa local a uma playlist.",
+      "risk": "confirm",
+      "permissions": [
+        "music.playlists"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "name",
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "music.playlist_list",
+      "description": "Lista playlists salvas e quantidades de faixas.",
+      "risk": "free",
+      "permissions": [
+        "music.playlists"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "music.playlist_play",
+      "description": "Carrega uma playlist local no mpv.",
+      "risk": "confirm",
+      "permissions": [
+        "music.playlists",
+        "music.playback"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "shuffle": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "music.playlist_delete",
+      "description": "Apaga uma playlist local sem remover os arquivos musicais.",
+      "risk": "confirm",
+      "permissions": [
+        "music.playlists"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "music.status",
+      "description": "Consulta faixa, posição, duração, pausa e volume do mpv.",
+      "risk": "free",
+      "permissions": [
+        "music.playback"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "music.previous",
+      "description": "Volta para a faixa anterior na fila do mpv.",
+      "risk": "free",
+      "permissions": [
+        "music.playback"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "music.seek",
+      "description": "Avança ou retrocede até 600 segundos na faixa atual.",
+      "risk": "confirm",
+      "permissions": [
+        "music.playback"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "seconds": {
+            "type": "number",
+            "minimum": -600,
+            "maximum": 600
+          }
+        },
+        "required": [
+          "seconds"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "music.enqueue",
+      "description": "Adiciona um arquivo de áudio local ao final da fila atual.",
+      "risk": "confirm",
+      "permissions": [
+        "music.playback"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "music.repeat",
+      "description": "Define repetição desligada, da faixa atual ou da playlist.",
+      "risk": "confirm",
+      "permissions": [
+        "music.playback"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "off",
+              "track",
+              "playlist"
+            ]
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "music.playlist_remove",
+      "description": "Remove uma faixa de uma playlist sem apagar o arquivo original.",
+      "risk": "confirm",
+      "permissions": [
+        "music.playlists"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9999
+          }
+        },
+        "required": [
+          "name",
+          "index"
+        ],
+        "additionalProperties": false
+      }
+    }
   ]
 }

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import shutil
 import socket
 import subprocess
@@ -113,6 +114,18 @@ class MusicEngine:
 
     def execute(self, command: str, parameters: dict[str, Any], context: PluginContext) -> dict[str, Any]:
         state = self._read()
+
+        if command == "music.status":
+            self._mpv()
+            properties = {
+                "title": self._send(["get_property", "media-title"]),
+                "path": self._send(["get_property", "path"]),
+                "time_pos": self._send(["get_property", "time-pos"]),
+                "duration": self._send(["get_property", "duration"]),
+                "paused": self._send(["get_property", "pause"]),
+                "volume": self._send(["get_property", "volume"]),
+            }
+            return {"ok": True, "message": "Estado atual do player.", "player": properties}
         if command == "music.scan":
             folder = Path(str(parameters.get("folder") or (Path.home() / "Music"))).expanduser()
             count = self.scan(folder, context)
@@ -128,7 +141,7 @@ class MusicEngine:
             self._mpv()
             self._send(["loadfile", str(path), "replace"])
             return {"ok": True, "message": f"Reproduzindo: {path.name}"}
-        if command in {"music.pause", "music.stop", "music.next", "music.volume"}:
+        if command in {"music.pause", "music.stop", "music.next", "music.previous", "music.volume", "music.seek", "music.repeat"}:
             self._mpv()
             if command == "music.pause":
                 self._send(["cycle", "pause"])
@@ -136,9 +149,27 @@ class MusicEngine:
                 self._send(["stop"])
             elif command == "music.next":
                 self._send(["playlist-next", "weak"])
-            else:
+            elif command == "music.previous":
+                self._send(["playlist-prev", "weak"])
+            elif command == "music.volume":
                 self._send(["set_property", "volume", int(parameters["percent"])])
+            elif command == "music.seek":
+                self._send(["seek", float(parameters["seconds"]), "relative"])
+            else:
+                mode = str(parameters["mode"])
+                if mode not in {"off", "track", "playlist"}:
+                    raise ValueError("Repetição deve ser off, track ou playlist.")
+                self._send(["set_property", "loop-file", "inf" if mode == "track" else "no"])
+                self._send(["set_property", "loop-playlist", "inf" if mode == "playlist" else "no"])
             return {"ok": True, "message": f"Controle executado: {command}."}
+
+        if command == "music.enqueue":
+            path = context.security.safe_user_path(str(parameters["path"]), allow_missing=False)
+            if not path.is_file() or path.suffix.casefold() not in _AUDIO_EXTENSIONS:
+                raise ValueError("A faixa precisa ser um arquivo de áudio local suportado.")
+            self._mpv()
+            self._send(["loadfile", str(path), "append"])
+            return {"ok": True, "message": f"Adicionada à fila: {path.name}"}
         playlists = state["playlists"]
         if command == "music.playlist_create":
             name = str(parameters["name"]).strip()
@@ -174,11 +205,23 @@ class MusicEngine:
                     valid.append(str(path))
             if not valid:
                 return {"ok": False, "message": "Nenhuma faixa válida na playlist."}
+            if bool(parameters.get("shuffle", False)):
+                random.shuffle(valid)
             self._mpv()
             self._send(["loadfile", valid[0], "replace"])
             for item in valid[1:]:
                 self._send(["loadfile", item, "append"])
             return {"ok": True, "message": f"Playlist {name} iniciada com {len(valid)} faixa(s)."}
+
+        if command == "music.playlist_remove":
+            name = str(parameters["name"])
+            tracks = playlists.get(name)
+            index = int(parameters["index"])
+            if not isinstance(tracks, list) or not 0 <= index < len(tracks):
+                return {"ok": False, "message": "Playlist ou posição não encontrada."}
+            removed = Path(str(tracks.pop(index))).name
+            self._write(state)
+            return {"ok": True, "message": f"Faixa removida da playlist {name}: {removed}"}
         if command == "music.playlist_delete":
             name = str(parameters["name"])
             if name not in playlists:
