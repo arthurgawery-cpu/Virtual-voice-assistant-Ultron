@@ -104,5 +104,6 @@ def test_new_plugins_load_without_optional_desktop_dependencies(tmp_path: Path, 
     assert "windows.list" in tools
     assert "input.click" in tools
     assert "music.playlist_create" in tools
-    assert {"music.status", "music.previous", "music.seek", "music.enqueue", "music.repeat", "music.playlist_remove"}.issubset(tools)
+    music_tools = {"music.status", "music.previous", "music.seek", "music.enqueue", "music.repeat", "music.playlist_remove"}
+    assert music_tools.issubset(tools)
     assert "automation.routine_create" in tools
