@@ -1,125 +1,95 @@
-# Ultron — Assistente de voz local
+# Ultron — assistente pessoal local
 
-Assistente pessoal de voz inspirado no Jarvis, com foco em português brasileiro, privacidade, automação segura e execução local.
+Assistente de voz em português brasileiro com execução local, autenticação vocal, memória SQLite, ferramentas seguras e plugins.
 
-> **Estado atual:** Etapas 1 e 2 implementadas. O Ultron possui pipeline local de captura, VAD, transcrição e síntese de voz com downloads sob demanda. A verificação biométrica do locutor, o cérebro conversacional, as automações, os plugins e a interface ainda pertencem às próximas etapas. Este repositório ainda não é um assistente de voz funcional.
+**Versão:** 0.3.0 | **Python:** 3.12+ | **Licença:** GPL-3.0-or-later
 
-## Princípios
-
-- Sem APIs pagas, assinaturas ou chaves obrigatórias.
-- Processamento local e offline como padrão. Recursos que dependem de internet serão opcionais e identificados.
-- Configuração central em `config/settings.toml`.
-- Dados privados, modelos, banco de memória e amostras de voz ficam em `data/`, fora do Git.
-- Ações destrutivas ou sensíveis terão políticas de confirmação e proteção.
-- Falhas de componentes opcionais não devem derrubar o núcleo.
-
-## Requisitos
-
-- Python 3.12 ou superior.
-- Linux, Windows ou macOS.
-- Para captura de áudio no Linux, PortAudio disponibilizado pelo sistema.
-- Espaço em disco para os modelos de voz e IA que serão baixados opcionalmente nas próximas etapas.
-
-O desenvolvimento está sendo direcionado inicialmente ao Linux Mint com Python 3.12.3. Os instaladores para Windows e Linux são fornecidos; a compatibilidade completa entre plataformas será validada conforme os módulos de áudio e interface forem adicionados.
+> As etapas 1–7 estão integradas no código. O primeiro uso exige downloads/cadastro de modelos, PIN e perfil vocal. A wake word “Ultron” requer classificador ONNX treinado especificamente em português; até lá, Ctrl+Espaço é a ativação funcional. Hardware de áudio e interface precisam de validação no seu PC.
 
 ## Instalação — Linux Mint / Ubuntu
 
-Instale os requisitos do sistema:
-
-```bash
+~~~bash
 sudo apt update
-sudo apt install -y python3.12-venv libportaudio2 portaudio19-dev
-```
-
-Clone o repositório e execute o instalador:
-
-```bash
+sudo apt install -y git python3.12 python3.12-venv libportaudio2 portaudio19-dev pulseaudio-utils xdg-utils libgomp1
 git clone https://github.com/arthurgawery-cpu/Virtual-voice-assistant-Ultron.git
 cd Virtual-voice-assistant-Ultron
-./scripts/install-linux.sh
-```
-
-O script cria o ambiente virtual, instala o projeto com ferramentas de desenvolvimento e a integração opcional de áudio, inicializa os diretórios locais e executa o diagnóstico.
-
-## Instalação manual
-
-```bash
-python3.12 -m venv .venv
+./scripts/install-full-linux.sh
 source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev,audio]"
+~~~
+
+Windows PowerShell: scripts/install-full-windows.ps1.
+
+A instalação inclui PyTorch CPU, SpeechBrain, PySide6 e dependências de voz. Os pesos de modelos não são baixados automaticamente.
+
+## Configuração inicial
+
+~~~bash
 ultron init
+ultron models download-vad
+ultron models download-whisper --size tiny
+ultron models download-voice --name pt_BR-cadu-medium
+ultron models download-speaker
+ultron voice enroll
+ultron security set-pin
+ultron ai pull qwen2.5:3b
+ultron ai use qwen2.5:3b
+~~~
+
+## Plugins
+
+Os plugins incluídos começam desativados:
+
+~~~bash
+ultron plugins list
+ultron plugins info system
+ultron plugins enable system
+ultron plugins enable files
+ultron plugins enable productivity
+~~~
+
+system: status, volume e abertura de aplicativos allowlist. files: operações dentro da pasta pessoal, backups e lixeira reversível. productivity: notas, tarefas e lembretes SQLite.
+
+Plugins Python habilitados executam com os privilégios do usuário. Grants não são sandbox de sistema operacional; habilite apenas código confiável.
+
+## Uso
+
+~~~bash
+ultron listen
+ultron listen --push-to-talk
+ultron ask "Que horas são?"
+ultron speak "Olá. Eu sou o Ultron."
+ultron devices
 ultron diagnose
-```
+ultron desktop
+ultron autostart enable
+~~~
 
-No Windows PowerShell:
+Atalhos: Ctrl+Espaço ativa, Ctrl+Alt+Espaço interrompe, Ctrl+Shift+Esc para tudo. Em push-to-talk, ENTER ativa, m silencia, u reativa e q encerra.
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev,audio]"
-ultron init
-ultron diagnose
-```
+## Recursos incluídos
 
-Ou execute `powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1`.
+- Captura de áudio, Silero VAD, redução de ruído, faster-whisper CPU int8 e Piper.
+- Biometria ECAPA em cada turno, perfil local e métricas de aceitação.
+- Ollama local com tools, comandos determinísticos e calculadora restrita.
+- PIN scrypt, confirmações, auditoria, diretórios protegidos, backup, lixeira e desfazer.
+- SQLite para preferências, notas, tarefas, lembretes e métricas.
+- Plugins desativados por padrão com manifesto, grants e validação de parâmetros.
+- Interface PySide6, bandeja, mute, histórico, configurações, gerenciador de plugins e autostart Linux.
 
-## Comandos disponíveis
+## Limitações
 
-Com o ambiente virtual ativo:
-
-| Comando | Função |
-|---|---|
-| `ultron init` | Cria os diretórios locais necessários. |
-| `ultron diagnose` | Verifica Python, sistema, CPU, memória, microfone, armazenamento e Ollama local. |
-| `ultron diagnose --json` | Emite o diagnóstico em JSON. |
-| `ultron config` | Exibe um resumo seguro das configurações. |
-| `ultron --version` | Exibe a versão instalada. |
-| `ultron devices` | Lista os dispositivos de áudio. |
-| `ultron models download-vad` | Baixa o modelo Silero VAD ONNX. |
-| `ultron models download-whisper --size tiny` | Baixa o modelo tiny de transcrição. |
-| `ultron models download-voice --name pt_BR-cadu-medium` | Baixa uma voz brasileira Piper. |
-| `ultron models prepare-wakeword` | Baixa os recursos auxiliares openWakeWord. |
-| `ultron speak "Olá"` | Sintetiza texto com Piper local. |
-| `ultron listen --push-to-talk` | Ativa escuta pelo terminal e transcreve fala. |
-
-Também é possível executar sem instalar o entry point:
-
-```bash
-python -m ultron diagnose
-```
-
-## Configuração
-
-Edite somente `config/settings.toml` para personalizar os parâmetros gerais. O arquivo concentra idioma, palavra de ativação desejada, dispositivo de áudio, limites de detecção, modelo local, política de segurança e caminhos.
-
-O valor `input_device = -1` seleciona o dispositivo de entrada padrão do sistema. O microfone não é gravado durante o diagnóstico: o comando apenas consulta os dispositivos disponíveis.
-
-A opção `allow_network = false` mantém a política padrão sem chamadas externas. O diagnóstico do Ollama consulta exclusivamente o endereço local configurado quando ele aponta para loopback.
-
-## Dados locais e privacidade
-
-O diretório `data/` é criado no primeiro comando `ultron init` e é ignorado pelo Git. Ele será usado para modelos, perfil de voz, logs e banco SQLite. **Não envie amostras de voz, PINs, bancos de dados ou modelos privados em commits.**
-
-Não configure um PIN em texto puro. A implementação de autenticação armazenará apenas um verificador derivado, nunca o PIN legível.
+- Não existe classificador Ultron em português incluso; treine o ONNX próprio. Mantenha ativação por atalho até então.
+- ECAPA não é sistema anti-spoofing certificado; calibre limiar e teste com amostras genuínas/estranhas.
+- Lembretes são persistidos e entregues enquanto o assistente está aberto, não quando o processo está desligado.
+- Controle completo de abas/janelas, Office/PDF avançado, envio de mensagens e terminal genérico não estão incluídos.
+- Teste áudio, biometria, atalhos e GUI no PC físico antes de usar ações sensíveis.
 
 ## Testes
 
-```bash
+~~~bash
 python -m pytest
-ruff check .
+ruff check ultron tests
 mypy ultron
-```
+~~~
 
-## Dependências e licenças
-
-O núcleo não exige bibliotecas de IA ou modelos grandes. Para habilitar o pipeline de voz, execute `./scripts/install-voice-linux.sh` e siga [docs/VOICE_SETUP.md](docs/VOICE_SETUP.md). Modelos não são baixados durante a instalação. Consulte [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) antes de instalar ou redistribuir modelos.
-
-## Etapas do projeto
-
-Veja [docs/ROADMAP.md](docs/ROADMAP.md) para a divisão de desenvolvimento e os critérios de conclusão de cada etapa.
-
-## Licença
-
-Este projeto é distribuído sob GNU GPL v3.0 ou posterior. Veja [LICENSE](LICENSE). Os pesos de modelos e vozes podem ter licenças próprias, independentes da licença do código.
+GitHub Actions roda testes, lint e tipagem em cada push. Consulte docs/SECURITY.md, docs/PLUGINS.md, docs/PRODUCT_SETUP.md e docs/VOICE_SETUP.md.
