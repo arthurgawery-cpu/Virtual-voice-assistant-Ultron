@@ -5,6 +5,7 @@ wake_word = "Ultron"
 
 [audio]
 input_device = -1
+output_device = -1
 sample_rate = 16000
 channels = 1
 wake_threshold = 0.55
@@ -14,6 +15,20 @@ conversation_seconds = 8.0
 max_utterance_seconds = 18.0
 output_volume = 1.0
 speech_rate = 1.0
+
+[voice]
+activation_mode = "hotkey"
+wake_model_path = "data/models/wakeword/ultron.onnx"
+wake_model_threshold = 0.65
+wake_assets_dir = "data/models/wakeword-assets"
+activation_hotkey = "ctrl+space"
+interrupt_hotkey = "ctrl+alt+space"
+whisper_model = "tiny"
+whisper_model_path = "data/models/whisper/tiny"
+whisper_cpu_threads = 4
+vad_model_path = "data/models/vad/silero_vad.onnx"
+piper_voice_path = "data/models/piper/pt_BR-cadu-medium/pt_BR-cadu-medium.onnx"
+noise_reduction = true
 
 [security]
 default_policy = "confirm"

@@ -24,6 +24,7 @@ class AssistantSettings:
 @dataclass(frozen=True, slots=True)
 class AudioSettings:
     input_device: int
+    output_device: int
     sample_rate: int
     channels: int
     wake_threshold: float
@@ -33,6 +34,22 @@ class AudioSettings:
     max_utterance_seconds: float
     output_volume: float
     speech_rate: float
+
+
+@dataclass(frozen=True, slots=True)
+class VoiceSettings:
+    activation_mode: str
+    wake_model_path: str
+    wake_model_threshold: float
+    wake_assets_dir: str
+    activation_hotkey: str
+    interrupt_hotkey: str
+    whisper_model: str
+    whisper_model_path: str
+    whisper_cpu_threads: int
+    vad_model_path: str
+    piper_voice_path: str
+    noise_reduction: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,6 +91,7 @@ class Settings:
     project_root: Path
     assistant: AssistantSettings
     audio: AudioSettings
+    voice: VoiceSettings
     security: SecuritySettings
     ai: AISettings
     paths: PathsSettings
@@ -141,6 +159,16 @@ def _validate(settings: Settings) -> None:
     if not 0.5 <= audio.speech_rate <= 2.0:
         raise ConfigError("[audio].speech_rate deve estar entre 0.5 e 2.")
 
+    voice = settings.voice
+    if voice.activation_mode not in {"hotkey", "wakeword"}:
+        raise ConfigError("[voice].activation_mode deve ser hotkey ou wakeword.")
+    if not 0.0 < voice.wake_model_threshold <= 1.0:
+        raise ConfigError("[voice].wake_model_threshold deve estar entre 0 e 1.")
+    if voice.whisper_model not in {"tiny", "base", "small"}:
+        raise ConfigError("[voice].whisper_model deve ser tiny, base ou small.")
+    if not 1 <= voice.whisper_cpu_threads <= 8:
+        raise ConfigError("[voice].whisper_cpu_threads deve estar entre 1 e 8.")
+
     if settings.security.default_policy not in {"free", "confirm", "pin"}:
         raise ConfigError("[security].default_policy deve ser free, confirm ou pin.")
     if settings.security.default_policy == "pin" and not settings.security.pin_hash:
@@ -177,6 +205,7 @@ def load_settings(config_path: str | Path | None = None) -> Settings:
 
     assistant = _section(raw, "assistant")
     audio = _section(raw, "audio")
+    voice = _section(raw, "voice")
     security = _section(raw, "security")
     ai = _section(raw, "ai")
     paths = _section(raw, "paths")
@@ -198,6 +227,7 @@ def load_settings(config_path: str | Path | None = None) -> Settings:
         ),
         audio=AudioSettings(
             input_device=_integer(audio, "input_device", "audio"),
+            output_device=_integer(audio, "output_device", "audio"),
             sample_rate=_integer(audio, "sample_rate", "audio"),
             channels=_integer(audio, "channels", "audio"),
             wake_threshold=_number(audio, "wake_threshold", "audio"),
@@ -207,6 +237,20 @@ def load_settings(config_path: str | Path | None = None) -> Settings:
             max_utterance_seconds=_number(audio, "max_utterance_seconds", "audio"),
             output_volume=_number(audio, "output_volume", "audio"),
             speech_rate=_number(audio, "speech_rate", "audio"),
+        ),
+        voice=VoiceSettings(
+            activation_mode=_string(voice, "activation_mode", "voice"),
+            wake_model_path=_string(voice, "wake_model_path", "voice"),
+            wake_model_threshold=_number(voice, "wake_model_threshold", "voice"),
+            wake_assets_dir=_string(voice, "wake_assets_dir", "voice"),
+            activation_hotkey=_string(voice, "activation_hotkey", "voice"),
+            interrupt_hotkey=_string(voice, "interrupt_hotkey", "voice"),
+            whisper_model=_string(voice, "whisper_model", "voice"),
+            whisper_model_path=_string(voice, "whisper_model_path", "voice"),
+            whisper_cpu_threads=_integer(voice, "whisper_cpu_threads", "voice"),
+            vad_model_path=_string(voice, "vad_model_path", "voice"),
+            piper_voice_path=_string(voice, "piper_voice_path", "voice"),
+            noise_reduction=_boolean(voice, "noise_reduction", "voice"),
         ),
         security=SecuritySettings(
             default_policy=_string(security, "default_policy", "security"),
