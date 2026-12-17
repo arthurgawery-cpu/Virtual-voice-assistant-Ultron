@@ -100,7 +100,7 @@ def validate_steps(value: str | list[dict[str, Any]], depth: int = 0) -> list[di
             condition = step.get("when")
             if not isinstance(condition, dict) or not condition:
                 raise RoutineError("condition exige when com weekday, after ou before.")
-            if set(condition) - {"weekday", "after", "before"}:
+            if set(condition) - {"weekday", "after", "before", "battery_below", "battery_above"}:
                 raise RoutineError("Condição contém filtros não reconhecidos.")
             clean_condition: dict[str, Any] = {}
             if "weekday" in condition:
