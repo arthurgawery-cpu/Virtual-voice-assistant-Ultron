@@ -55,7 +55,6 @@ class VoiceSettings:
 @dataclass(frozen=True, slots=True)
 class SecuritySettings:
     default_policy: str
-    pin_hash: str
     require_speaker_verification: bool
     speaker_model_path: str
     speaker_profile_path: str
@@ -255,7 +254,6 @@ def load_settings(config_path: str | Path | None = None) -> Settings:
         ),
         security=SecuritySettings(
             default_policy=_string(security, "default_policy", "security"),
-            pin_hash=_string(security, "pin_hash", "security"),
             require_speaker_verification=_boolean(
                 security, "require_speaker_verification", "security"
             ),

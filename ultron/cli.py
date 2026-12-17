@@ -5,8 +5,6 @@ from __future__ import annotations
 import argparse
 import getpass
 import re
-import shutil
-import subprocess
 import sys
 import time
 from collections.abc import Sequence
