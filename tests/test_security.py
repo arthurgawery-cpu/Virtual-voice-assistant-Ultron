@@ -43,7 +43,7 @@ def test_undo_restores_file_from_backup(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    manager = _manager(tmp_path, monkeypatch)
+    manager = create_manager(tmp_path, monkeypatch)
     source = Path.home() / "Documents" / "note.txt"
     source.parent.mkdir(parents=True)
     source.write_text("original", encoding="utf-8")
