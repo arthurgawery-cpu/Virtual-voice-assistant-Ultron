@@ -11,14 +11,17 @@ Cada etapa precisa ter implementação, testes, instruções de instalação e c
 - Testes automatizados da configuração e dos caminhos.
 - Instaladores iniciais para Linux e Windows.
 
-## Etapa 2 — Captura de áudio e interação por voz
+## Etapa 2 — Captura de áudio e interação por voz (implementada; validação no hardware do usuário pendente)
 
-- Captura selecionável de microfone com fluxo em blocos.
-- Palavra de ativação configurável, VAD e redução de ruído.
-- Transcrição em português brasileiro.
-- Síntese de voz local com controles de velocidade e volume.
-- Modo conversa, timeout e interrupção por fala ou atalho.
-- Testes de latência, CPU, memória e estabilidade no hardware de referência.
+- Captura selecionável de microfone em blocos de 512 amostras a 16 kHz.
+- Redução espectral de ruído opcional, Silero VAD ONNX e buffers limitados.
+- faster-whisper local CPU int8 para transcrição em português brasileiro.
+- Piper TTS local com controle de velocidade e volume.
+- Modo conversa com janela de continuação e segmentação por silêncio.
+- Atalhos globais, alternativa por ENTER no terminal e interrupção de fala.
+- Wake word com classificador ONNX personalizado; modelos ingleses não são confundidos com “Ultron” em português.
+- Downloads explícitos de modelos fora do Git e testes automatizados.
+- Latência, microfone e estabilidade no equipamento de destino ainda dependem de validação local.
 
 ## Etapa 3 — Perfil de voz e autenticação do locutor
 

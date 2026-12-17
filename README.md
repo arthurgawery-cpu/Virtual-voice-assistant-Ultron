@@ -2,7 +2,7 @@
 
 Assistente pessoal de voz inspirado no Jarvis, com foco em português brasileiro, privacidade, automação segura e execução local.
 
-> **Estado atual:** Etapa 1 concluída — fundação do projeto, configuração, inicialização de diretórios, logs e diagnóstico básico. O reconhecimento de voz, a verificação de locutor, o cérebro local, os plugins e a interface serão implementados nas próximas etapas. Este repositório ainda não é um assistente de voz funcional.
+> **Estado atual:** Etapas 1 e 2 implementadas. O Ultron possui pipeline local de captura, VAD, transcrição e síntese de voz com downloads sob demanda. A verificação biométrica do locutor, o cérebro conversacional, as automações, os plugins e a interface ainda pertencem às próximas etapas. Este repositório ainda não é um assistente de voz funcional.
 
 ## Princípios
 
@@ -76,6 +76,13 @@ Com o ambiente virtual ativo:
 | `ultron diagnose --json` | Emite o diagnóstico em JSON. |
 | `ultron config` | Exibe um resumo seguro das configurações. |
 | `ultron --version` | Exibe a versão instalada. |
+| `ultron devices` | Lista os dispositivos de áudio. |
+| `ultron models download-vad` | Baixa o modelo Silero VAD ONNX. |
+| `ultron models download-whisper --size tiny` | Baixa o modelo tiny de transcrição. |
+| `ultron models download-voice --name pt_BR-cadu-medium` | Baixa uma voz brasileira Piper. |
+| `ultron models prepare-wakeword` | Baixa os recursos auxiliares openWakeWord. |
+| `ultron speak "Olá"` | Sintetiza texto com Piper local. |
+| `ultron listen --push-to-talk` | Ativa escuta pelo terminal e transcreve fala. |
 
 Também é possível executar sem instalar o entry point:
 
@@ -107,7 +114,7 @@ mypy ultron
 
 ## Dependências e licenças
 
-A fundação não exige bibliotecas de IA ou modelos grandes. As integrações pesadas serão extras separados. Consulte [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) antes de instalar ou redistribuir modelos.
+O núcleo não exige bibliotecas de IA ou modelos grandes. Para habilitar o pipeline de voz, execute `./scripts/install-voice-linux.sh` e siga [docs/VOICE_SETUP.md](docs/VOICE_SETUP.md). Modelos não são baixados durante a instalação. Consulte [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) antes de instalar ou redistribuir modelos.
 
 ## Etapas do projeto
 

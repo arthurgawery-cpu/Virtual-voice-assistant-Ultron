@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import logging
 import queue
-import threading
-from collections.abc import Iterator
 from types import TracebackType
 from typing import Any
 

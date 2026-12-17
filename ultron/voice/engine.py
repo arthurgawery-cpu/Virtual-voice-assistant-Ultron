@@ -128,8 +128,7 @@ class VoiceEngine:
         recorded: list[Any] = []
         last_voice = 0.0
         total_utterances = 0
-        frame_seconds = self.settings.audio.sample_rate and 512 / self.settings.audio.sample_rate
-        wake_triggered = False
+        frame_seconds = 512 / self.settings.audio.sample_rate
 
         try:
             with AudioCapture(
@@ -166,11 +165,16 @@ class VoiceEngine:
                     playing = self.speaker is not None and self.speaker.is_playing()
 
                     if not recording and not playing and active_until <= now and self.wake is not None:
-                        wake_triggered = self._detect_wakeword(block)
-                        if wake_triggered:
+                        if self._detect_wakeword(block):
                             active_until = now + self.settings.audio.conversation_seconds
                             print("Ultron ativo. Pode falar.")
                             self.vad.reset()
+
+                    can_monitor_speech = active_until > now or playing or recording
+                    if not can_monitor_speech:
+                        self._pre_roll.clear()
+                        self.vad.reset()
+                        continue
 
                     score = self.vad.probability(block)
                     if not recording:
@@ -213,6 +217,12 @@ class VoiceEngine:
                                     self.logger.exception("Falha no TTS: %s", exc)
                                     print(f"Voz de resposta indisponível: {exc}")
                             if self.once:
+                                while self.speaker is not None and self.speaker.is_playing():
+                                    if self.controls.interrupt_event.is_set():
+                                        self.speaker.stop()
+                                        self.controls.interrupt_event.clear()
+                                        break
+                                    time.sleep(0.03)
                                 break
 
                     if active_until > 0 and time.monotonic() > active_until and not recording:
