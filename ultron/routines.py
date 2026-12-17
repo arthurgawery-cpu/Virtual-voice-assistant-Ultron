@@ -1,13 +1,16 @@
 """Armazenamento e execução limitada de rotinas locais."""
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
+import socket
 import shutil
 import subprocess
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from ultron.config import Settings
@@ -65,6 +68,27 @@ def validate_steps(value: str | list[dict[str, Any]], depth: int = 0) -> list[di
             if not message or len(message) > 400:
                 raise RoutineError("A etapa notify exige mensagem de 1 a 400 caracteres.")
             validated.append({"action": action, "message": message})
+
+        elif action == "open_url":
+            url = str(step.get("url", "")).strip()
+            parsed = urlsplit(url)
+            host = (parsed.hostname or "").casefold().rstrip(".")
+            if (
+                len(url) > 2000 or parsed.scheme not in {"http", "https"} or not host
+                or parsed.username or parsed.password
+                or host in {"localhost", "metadata.google.internal"}
+                or host.endswith((".localhost", ".local", ".internal"))
+            ):
+                raise RoutineError("open_url exige URL HTTP/HTTPS pública, sem credenciais ou host local.")
+            try:
+                address = ipaddress.ip_address(host)
+            except ValueError:
+                address = None
+            if address is not None and not address.is_global:
+                raise RoutineError("open_url não aceita endereços IP privados ou locais.")
+            validated.append({"action": action, "url": url})
+        elif action == "lock_screen":
+            validated.append({"action": action})
         elif action == "open_app":
             app = step.get("app")
             if app not in {"browser", "files", "code"}:
@@ -97,6 +121,13 @@ def validate_steps(value: str | list[dict[str, Any]], depth: int = 0) -> list[di
                     except ValueError as exc:
                         raise RoutineError(f"{key} deve estar no formato HH:MM.") from exc
                     clean_condition[key] = value_time
+
+            for key in ("battery_below", "battery_above"):
+                if key in condition:
+                    percent = condition[key]
+                    if isinstance(percent, bool) or not isinstance(percent, int) or not 1 <= percent <= 100:
+                        raise RoutineError(f"{key} deve ser um percentual inteiro entre 1 e 100.")
+                    clean_condition[key] = percent
             if not clean_condition:
                 raise RoutineError("Condição sem filtros válidos.")
             then_steps = validate_steps(step.get("then", []), depth + 1)
@@ -219,6 +250,41 @@ def _run_step(step: dict[str, Any], memory: MemoryStore, title: str) -> tuple[bo
             start_new_session=True,
         )
         return True, f"{app} aberto"
+
+    if action == "open_url":
+        url = str(step["url"])
+        parsed = urlsplit(url)
+        hostname = parsed.hostname or ""
+        try:
+            port = parsed.port or (443 if parsed.scheme == "https" else 80)
+            resolved = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+            addresses = {ipaddress.ip_address(item[4][0]) for item in resolved}
+        except (OSError, ValueError):
+            return False, "host da URL não pôde ser validado"
+        if not addresses or any(not address.is_global for address in addresses):
+            return False, "URL aponta para destino privado ou local"
+        executable = shutil.which("xdg-open")
+        if executable is None:
+            return False, "xdg-open indisponível"
+        subprocess.Popen(
+            [executable, url],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        return True, "URL pública aberta no navegador"
+    if action == "lock_screen":
+        loginctl = shutil.which("loginctl")
+        if loginctl is not None:
+            result = subprocess.run([loginctl, "lock-session"], capture_output=True, timeout=8, check=False)
+            if result.returncode == 0:
+                return True, "sessão bloqueada"
+        screensaver = shutil.which("xdg-screensaver")
+        if screensaver is None:
+            return False, "loginctl e xdg-screensaver indisponíveis"
+        result = subprocess.run([screensaver, "lock"], capture_output=True, timeout=8, check=False)
+        return result.returncode == 0, "sessão bloqueada" if result.returncode == 0 else "falha ao bloquear a sessão"
     if action == "set_volume":
         executable = shutil.which("pactl")
         if executable is None:
@@ -265,6 +331,21 @@ def _condition_matches(condition: dict[str, Any], current: datetime) -> bool:
         end = datetime.strptime(str(before), "%H:%M")
         if now_minutes > end.hour * 60 + end.minute:
             return False
+
+    for key, comparison in (("battery_below", "below"), ("battery_above", "above")):
+        if key in condition:
+            try:
+                import psutil
+                battery = psutil.sensors_battery()
+            except (ImportError, OSError):
+                battery = None
+            if battery is None:
+                return False
+            percent = float(battery.percent)
+            if comparison == "below" and percent >= float(condition[key]):
+                return False
+            if comparison == "above" and percent <= float(condition[key]):
+                return False
     return True
 
 

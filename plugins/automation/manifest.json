@@ -5,13 +5,158 @@
   "version": "1.0.0",
   "description": "Rotinas sequenciais locais com gatilho manual, intervalo ou horário diário.",
   "entrypoint": "plugin.py",
-  "permissions": ["automation.read", "automation.write", "automation.execute"],
+  "permissions": [
+    "automation.read",
+    "automation.write",
+    "automation.execute"
+  ],
   "commands": [
-    {"name":"automation.routine_create","description":"Cria rotina com 1 a 12 etapas JSON. Etapas: notify, open_app, set_volume, set_brightness, add_reminder.","risk":"confirm","permissions":["automation.write"],"parameters":{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":80},"trigger":{"type":"string","enum":["manual","interval","daily"]},"interval_minutes":{"type":"integer","minimum":1,"maximum":1440},"time":{"type":"string","maxLength":5},"steps_json":{"type":"string","minLength":2,"maxLength":12000}},"required":["name","trigger","steps_json"],"additionalProperties":false}},
-    {"name":"automation.routine_list","description":"Lista rotinas, gatilhos, estado e etapas.","risk":"free","permissions":["automation.read"],"parameters":{"type":"object","properties":{},"additionalProperties":false}},
-    {"name":"automation.routine_enable","description":"Ativa uma rotina agendada previamente criada.","risk":"confirm","permissions":["automation.write"],"parameters":{"type":"object","properties":{"id":{"type":"string","minLength":12,"maxLength":12}},"required":["id"],"additionalProperties":false}},
-    {"name":"automation.routine_disable","description":"Desativa uma rotina agendada.","risk":"confirm","permissions":["automation.write"],"parameters":{"type":"object","properties":{"id":{"type":"string","minLength":12,"maxLength":12}},"required":["id"],"additionalProperties":false}},
-    {"name":"automation.routine_run","description":"Executa manualmente uma rotina com ações locais permitidas.","risk":"confirm","permissions":["automation.execute"],"parameters":{"type":"object","properties":{"id":{"type":"string","minLength":12,"maxLength":12}},"required":["id"],"additionalProperties":false}},
-    {"name":"automation.routine_delete","description":"Remove uma rotina salva; não apaga arquivos nem tarefas/lembretes existentes.","risk":"confirm","permissions":["automation.write"],"parameters":{"type":"object","properties":{"id":{"type":"string","minLength":12,"maxLength":12}},"required":["id"],"additionalProperties":false}}
+    {
+      "name": "automation.routine_create",
+      "description": "Cria rotina sequencial com até 12 etapas: notify, open_app, open_url, lock_screen, set_volume, set_brightness, add_reminder e condition (weekday, horário e bateria).",
+      "risk": "confirm",
+      "permissions": [
+        "automation.write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "interval",
+              "daily"
+            ]
+          },
+          "interval_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "time": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "steps_json": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 12000
+          }
+        },
+        "required": [
+          "name",
+          "trigger",
+          "steps_json"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "automation.routine_list",
+      "description": "Lista rotinas, gatilhos, estado e etapas.",
+      "risk": "free",
+      "permissions": [
+        "automation.read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "automation.routine_enable",
+      "description": "Ativa uma rotina agendada previamente criada.",
+      "risk": "confirm",
+      "permissions": [
+        "automation.write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 12
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "automation.routine_disable",
+      "description": "Desativa uma rotina agendada.",
+      "risk": "confirm",
+      "permissions": [
+        "automation.write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 12
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "automation.routine_run",
+      "description": "Executa manualmente uma rotina com ações locais permitidas.",
+      "risk": "confirm",
+      "permissions": [
+        "automation.execute"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 12
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "automation.routine_delete",
+      "description": "Remove uma rotina salva; não apaga arquivos nem tarefas/lembretes existentes.",
+      "risk": "confirm",
+      "permissions": [
+        "automation.write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 12
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    }
   ]
 }

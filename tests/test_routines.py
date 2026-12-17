@@ -67,6 +67,25 @@ def test_daily_routine_runs_once_per_local_day(tmp_path: Path) -> None:
     assert len(memory.list_reminders()) == 1
 
 
+def test_automation_steps_validate_public_urls_and_battery_conditions() -> None:
+    steps = validate_steps([
+        {"action": "open_url", "url": "https://example.com"},
+        {"action": "lock_screen"},
+        {
+            "action": "condition",
+            "when": {"battery_below": 20, "weekday": [0, 1, 2, 3, 4]},
+            "then": [{"action": "notify", "message": "Bateria baixa"}],
+        },
+    ])
+    assert steps[0]["action"] == "open_url"
+    assert steps[1]["action"] == "lock_screen"
+    assert steps[2]["when"]["battery_below"] == 20
+    with pytest.raises(RoutineError):
+        validate_steps([{"action": "open_url", "url": "http://127.0.0.1:8080"}])
+    with pytest.raises(RoutineError):
+        validate_steps([{"action": "condition", "when": {"battery_below": 0}, "then": [{"action": "notify", "message": "x"}]}])
+
+
 def test_condition_steps_validate_filters() -> None:
     steps = validate_steps([{
         "action": "condition",
