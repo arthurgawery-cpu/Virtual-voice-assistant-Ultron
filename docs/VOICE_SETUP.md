@@ -73,7 +73,7 @@ Por padrão, `activation_mode = "hotkey"`. Os classificadores prontos do openWak
 1. Treine um detector com a ferramenta/documentação oficial openWakeWord para a expressão em português.
 2. Exporte o classificador em ONNX.
 3. Coloque-o em `data/models/wakeword/ultron.onnx`.
-4. Prepare os recursos auxiliares: `ultron models prepare-wakeword`.
+4. Prepare somente os recursos auxiliares ONNX: `ultron models prepare-wakeword`. O comando não baixa classificadores pré-treinados.
 5. Edite:
 
 ```toml

@@ -16,7 +16,7 @@ def normalize_text(text: str) -> str:
     normalized = unicodedata.normalize("NFKD", text.casefold())
     without_marks = "".join(char for char in normalized if not unicodedata.combining(char))
     cleaned = re.sub(r"[^a-z0-9 ]+", " ", without_marks)
-    return re.sub(r"\\s+", " ", cleaned).strip()
+    return re.sub(" +", " ", cleaned).strip()
 
 
 def is_cancel_phrase(text: str) -> bool:

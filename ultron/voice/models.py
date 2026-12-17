@@ -64,9 +64,16 @@ def _download_verified(
         raise
 
 
+def _resolve_configured_path(settings: Settings, value: str) -> Path:
+    configured = Path(value).expanduser()
+    if configured.is_absolute():
+        return configured.resolve()
+    return (settings.project_root / configured).resolve()
+
+
 def download_silero_vad(settings: Settings) -> str:
     """Baixa o modelo Silero ONNX de um commit fixado do repositório oficial."""
-    target = get_runtime_paths(settings).models_dir / "vad" / "silero_vad.onnx"
+    target = _resolve_configured_path(settings, settings.voice.vad_model_path)
     if target.is_file() and target.stat().st_size > 1_000_000:
         return f"Modelo Silero já existe: {target}"
     result = _download_verified(SILERO_MODEL_URL, target, maximum_size=10_000_000)
@@ -86,7 +93,10 @@ def download_whisper_model(settings: Settings, size: str = "tiny") -> str:
         raise RuntimeError(
             "huggingface-hub ausente. Instale com: python -m pip install -e '.[stt]'."
         ) from exc
-    target = get_runtime_paths(settings).models_dir / "whisper" / size
+    if size == settings.voice.whisper_model:
+        target = _resolve_configured_path(settings, settings.voice.whisper_model_path)
+    else:
+        target = get_runtime_paths(settings).models_dir / "whisper" / size
     target.mkdir(parents=True, exist_ok=True)
     snapshot_download(
         repo_id=f"Systran/faster-whisper-{size}",
@@ -120,7 +130,11 @@ def download_piper_voice(settings: Settings, voice_name: str) -> str:
     if not isinstance(files, dict):
         raise RuntimeError("O manifesto da voz não contém a lista de arquivos.")
 
-    voice_dir = get_runtime_paths(settings).models_dir / "piper" / voice_name
+    configured_voice = _resolve_configured_path(settings, settings.voice.piper_voice_path)
+    if configured_voice.name == f"{voice_name}.onnx":
+        voice_dir = configured_voice.parent
+    else:
+        voice_dir = get_runtime_paths(settings).models_dir / "piper" / voice_name
     downloaded: dict[str, Path] = {}
     for remote_path, metadata in files.items():
         filename = Path(remote_path).name
@@ -160,25 +174,36 @@ def download_piper_voice(settings: Settings, voice_name: str) -> str:
 
 
 def prepare_wakeword_assets(settings: Settings) -> str:
-    """Baixa recursos auxiliares ONNX, sem modelos de palavra de ativação prontos."""
-    try:
-        from openwakeword.utils import download_models
-    except ImportError as exc:
-        raise RuntimeError(
-            "openWakeWord não está instalado. Consulte docs/VOICE_SETUP.md para a instalação ONNX."
-        ) from exc
-    target = get_runtime_paths(settings).models_dir / "wakeword-assets"
-    target.mkdir(parents=True, exist_ok=True)
-    try:
-        download_models(model_names=[], target_directory=str(target))
-    except Exception as exc:
-        raise RuntimeError(f"Falha ao baixar os recursos auxiliares openWakeWord: {exc}") from exc
-    required = ("melspectrogram.onnx", "embedding_model.onnx")
-    missing = [name for name in required if not (target / name).is_file()]
-    if missing:
-        raise RuntimeError(f"openWakeWord não gerou os arquivos auxiliares esperados: {missing}")
+    """Baixa somente os dois recursos ONNX usados no pré-processamento openWakeWord.
+
+    Não usa download_models(model_names=[]), pois a implementação oficial interpreta
+    uma lista vazia como solicitação para baixar todos os classificadores prontos.
+    """
+    target = _resolve_configured_path(settings, settings.voice.wake_assets_dir)
+    assets = {
+        "melspectrogram.onnx": (
+            "https://github.com/dscripka/openWakeWord/releases/download/"
+            "v0.5.1/melspectrogram.onnx"
+        ),
+        "embedding_model.onnx": (
+            "https://github.com/dscripka/openWakeWord/releases/download/"
+            "v0.5.1/embedding_model.onnx"
+        ),
+    }
+    for filename, url in assets.items():
+        destination = target / filename
+        if destination.is_file() and destination.stat().st_size > 1_000:
+            continue
+        downloaded = _download_verified(
+            url,
+            destination,
+            maximum_size=25_000_000,
+        )
+        if downloaded.stat().st_size <= 1_000:
+            downloaded.unlink(missing_ok=True)
+            raise RuntimeError(f"Recurso ONNX auxiliar inválido: {filename}")
     return (
         f"Recursos auxiliares ONNX preparados em {target}. "
-        "O classificador personalizado 'Ultron' ainda precisa ser treinado e copiado para "
-        "data/models/wakeword/ultron.onnx."
+        "Nenhum classificador de wake word foi baixado. "
+        "Treine seu classificador 'Ultron' e copie-o para data/models/wakeword/ultron.onnx."
     )

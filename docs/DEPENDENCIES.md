@@ -28,7 +28,7 @@ Arquivos de áudio de treinamento, perfil vocal e classificadores personalizados
 
 ## Instalação sem pacote tflite
 
-Em Linux + Python 3.12, o instalador usa `pip install --no-deps openwakeword==0.6.0` após instalar as dependências ONNX necessárias. Isso evita uma dependência tflite-runtime separada que não acompanha todas as versões do Python. O código seleciona explicitamente o backend ONNX.
+Em Linux + Python 3.12, o instalador usa `pip install --no-deps openwakeword==0.6.0` após instalar as dependências ONNX necessárias. Isso evita uma dependência tflite-runtime separada que não acompanha todas as versões do Python. O código seleciona explicitamente o backend ONNX. O helper oficial de download interpreta uma lista vazia como “baixar todos os classificadores”; por isso o Ultron baixa diretamente somente os dois modelos de extração de atributos e não baixa os detectores prontos.
 
 ## Fontes oficiais
 
