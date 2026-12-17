@@ -113,7 +113,13 @@ def validate_steps(value: str | list[dict[str, Any]], depth: int = 0) -> list[di
         elif action == "add_reminder":
             message = str(step.get("message", "")).strip()
             minutes = step.get("in_minutes")
-            if not message or len(message) > 240 or isinstance(minutes, bool) or not isinstance(minutes, int) or not 1 <= minutes <= 43200:
+            if (
+                not message
+                or len(message) > 240
+                or isinstance(minutes, bool)
+                or not isinstance(minutes, int)
+                or not 1 <= minutes <= 43200
+            ):
                 raise RoutineError("add_reminder exige message e in_minutes de 1 a 43200.")
             validated.append({"action": action, "message": message, "in_minutes": minutes})
         else:
@@ -205,13 +211,24 @@ def _run_step(step: dict[str, Any], memory: MemoryStore, title: str) -> tuple[bo
             args = [executable] if executable else []
         if not args:
             return False, f"aplicativo {app} indisponível"
-        subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        subprocess.Popen(
+            args,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
         return True, f"{app} aberto"
     if action == "set_volume":
         executable = shutil.which("pactl")
         if executable is None:
             return False, "pactl indisponível"
-        result = subprocess.run([executable, "set-sink-volume", "@DEFAULT_SINK@", f"{step['percent']}%"], capture_output=True, timeout=8, check=False)
+        result = subprocess.run(
+            [executable, "set-sink-volume", "@DEFAULT_SINK@", f"{step['percent']}%"],
+            capture_output=True,
+            timeout=8,
+            check=False,
+        )
         return result.returncode == 0, "volume alterado" if result.returncode == 0 else "falha ao alterar volume"
     if action == "set_brightness":
         executable = shutil.which("brightnessctl")
@@ -279,7 +296,12 @@ def run_routine(settings: Settings, memory: MemoryStore, routine_id: str) -> dic
         results.append(message)
         failed = failed or not success
     _mark_run(settings, routine_id)
-    memory.record_action("automation.routine_run", "confirm", "failed" if failed else "success", {"routine_id": routine_id, "steps": results})
+    memory.record_action(
+        "automation.routine_run",
+        "confirm",
+        "failed" if failed else "success",
+        {"routine_id": routine_id, "steps": results},
+    )
     return {"ok": not failed, "message": "; ".join(results), "steps": results}
 
 

@@ -6,7 +6,7 @@ import logging
 import shutil
 import subprocess
 import time
-from typing import Sequence
+from collections.abc import Sequence
 
 from ultron.config import ConfigError, load_settings
 from ultron.logging_setup import configure_logging

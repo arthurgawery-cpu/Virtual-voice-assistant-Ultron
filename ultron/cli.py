@@ -305,7 +305,10 @@ def _voice_command(args:argparse.Namespace,settings:Settings)->int:
             settings.config_path.write_text(updated,encoding="utf-8")
             print(f"Limiar calibrado: {selected:.2f}")
             print(f"Falsa aceitação na amostra: {false_accept:.1%}; falsa rejeição: {false_reject:.1%}.")
-            print("Resultado indicativo, não certificação anti-spoofing; use amostras variadas e não compartilhe o perfil biométrico.")
+            print(
+                "Resultado indicativo, não certificação anti-spoofing; use amostras variadas "
+                "e não compartilhe o perfil biométrico."
+            )
             return 0
         if args.voice_command=="metrics":
             metrics=_store(settings).speaker_metrics()
