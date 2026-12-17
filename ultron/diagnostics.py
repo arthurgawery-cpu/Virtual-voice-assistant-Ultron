@@ -231,19 +231,53 @@ def run_diagnostics(settings: Settings) -> list[DiagnosticResult]:
     results.append(_check_ollama(settings))
 
     paths = get_runtime_paths(settings)
-    model_count = (
-        sum(1 for item in paths.models_dir.iterdir() if item.is_file())
-        if paths.models_dir.exists()
-        else 0
+    configured_models = (
+        ("Silero VAD", settings.voice.vad_model_path),
+        ("Whisper STT", settings.voice.whisper_model_path + "/model.bin"),
+        ("Piper TTS", settings.voice.piper_voice_path),
     )
-    results.append(
-        DiagnosticResult(
-            "Modelos locais",
-            "info",
-            f"{model_count} arquivo(s) diretamente em {paths.models_dir}. "
-            "A instalação e validação dos modelos será feita nas etapas de voz e IA.",
+    for label, configured_path in configured_models:
+        candidate = Path(configured_path).expanduser()
+        model_path = (
+            candidate.resolve()
+            if candidate.is_absolute()
+            else (settings.project_root / candidate).resolve()
         )
-    )
+        results.append(
+            DiagnosticResult(
+                f"Modelo: {label}",
+                "ok" if model_path.is_file() else "info",
+                (
+                    f"Encontrado em {model_path}."
+                    if model_path.is_file()
+                    else f"Ausente em {model_path}; baixe com o comando correspondente em 'ultron models'."
+                ),
+            )
+        )
+
+    wake_path = Path(settings.voice.wake_model_path).expanduser()
+    if not wake_path.is_absolute():
+        wake_path = (settings.project_root / wake_path).resolve()
+    if settings.voice.activation_mode == "wakeword":
+        results.append(
+            DiagnosticResult(
+                "Wake word personalizado",
+                "ok" if wake_path.is_file() else "warning",
+                (
+                    f"Classificador encontrado em {wake_path}."
+                    if wake_path.is_file()
+                    else f"Classificador não encontrado em {wake_path}; o atalho continuará disponível."
+                ),
+            )
+        )
+    else:
+        results.append(
+            DiagnosticResult(
+                "Wake word personalizado",
+                "info",
+                "Desativado; o atalho de teclado é o modo de ativação configurado.",
+            )
+        )
     results.append(
         DiagnosticResult("Ultron", "ok", f"Versão {__version__}; diagnóstico concluído.")
     )

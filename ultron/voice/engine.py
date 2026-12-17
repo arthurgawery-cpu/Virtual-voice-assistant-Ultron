@@ -18,7 +18,7 @@ from ultron.voice.hotkeys import HotkeyController
 from ultron.voice.stt import WhisperTranscriber
 from ultron.voice.tts import PiperSpeaker
 from ultron.voice.vad import SileroOnnxVAD
-from ultron.voice.wake import WakeWordDetector
+from ultron.voice.wake import WakeWordDetector, WakeWordUnavailableError
 
 
 class VoiceEngineError(RuntimeError):
@@ -49,10 +49,15 @@ class VoiceEngine:
             )
         self.wake: WakeWordDetector | None = None
         if settings.voice.activation_mode == "wakeword":
-            self.wake = WakeWordDetector(
-                self._path(settings.voice.wake_model_path),
-                self._path(settings.voice.wake_assets_dir),
-            )
+            try:
+                self.wake = WakeWordDetector(
+                    self._path(settings.voice.wake_model_path),
+                    self._path(settings.voice.wake_assets_dir),
+                )
+            except WakeWordUnavailableError as exc:
+                self.logger.warning("%s", exc)
+                print(f"Wake word indisponível; usando somente o atalho: {exc}")
+                self.wake = None
         self.controls = HotkeyController(
             settings.voice.activation_hotkey,
             settings.voice.interrupt_hotkey,
@@ -212,37 +217,46 @@ class VoiceEngine:
                         self.vad.reset()
 
                         if transcript:
-                            print(f"Você: {transcript}")
-                            total_utterances += 1
-                            active_until = (
-                                time.monotonic() + self.settings.audio.conversation_seconds
-                            )
-                            if (playing or came_from_playback) and is_cancel_phrase(transcript):
-                                if self.speaker is not None:
-                                    self.speaker.stop()
-                                print("Fala interrompida por comando de voz.")
-                            elif (
-                                not playing
-                                and not came_from_playback
-                                and self.speaker is not None
-                            ):
-                                try:
-                                    self.speaker.start(
-                                        f"Você disse: {transcript}",
-                                        volume=self.settings.audio.output_volume,
-                                        speech_rate=self.settings.audio.speech_rate,
-                                    )
-                                except Exception as exc:
-                                    self.logger.exception("Falha no TTS: %s", exc)
-                                    print(f"Voz de resposta indisponível: {exc}")
-                            if self.once:
-                                while self.speaker is not None and self.speaker.is_playing():
-                                    if self.controls.interrupt_event.is_set():
+                            interrupted = is_cancel_phrase(transcript)
+                            if came_from_playback and not interrupted:
+                                self.logger.debug(
+                                    "Ignorando transcrição captada durante a reprodução do Piper."
+                                )
+                            else:
+                                print(f"Você: {transcript}")
+                                total_utterances += 1
+                                active_until = (
+                                    time.monotonic() + self.settings.audio.conversation_seconds
+                                )
+                                if (playing or came_from_playback) and interrupted:
+                                    if self.speaker is not None:
                                         self.speaker.stop()
-                                        self.controls.interrupt_event.clear()
-                                        break
-                                    time.sleep(0.03)
-                                break
+                                    print("Fala interrompida por comando de voz.")
+                                elif (
+                                    not playing
+                                    and not came_from_playback
+                                    and self.speaker is not None
+                                ):
+                                    try:
+                                        self.speaker.start(
+                                            f"Você disse: {transcript}",
+                                            volume=self.settings.audio.output_volume,
+                                            speech_rate=self.settings.audio.speech_rate,
+                                        )
+                                    except Exception as exc:
+                                        self.logger.exception("Falha no TTS: %s", exc)
+                                        print(f"Voz de resposta indisponível: {exc}")
+                                if self.once:
+                                    while (
+                                        self.speaker is not None
+                                        and self.speaker.is_playing()
+                                    ):
+                                        if self.controls.interrupt_event.is_set():
+                                            self.speaker.stop()
+                                            self.controls.interrupt_event.clear()
+                                            break
+                                        time.sleep(0.03)
+                                    break
 
                     if active_until > 0 and time.monotonic() > active_until and not recording:
                         active_until = 0.0

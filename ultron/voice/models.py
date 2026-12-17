@@ -192,20 +192,23 @@ def prepare_wakeword_assets(settings: Settings) -> str:
     assets = {
         "melspectrogram.onnx": (
             "https://github.com/dscripka/openWakeWord/releases/download/"
-            "v0.5.1/melspectrogram.onnx"
+            "v0.5.1/melspectrogram.onnx",
+            1_087_958,
         ),
         "embedding_model.onnx": (
             "https://github.com/dscripka/openWakeWord/releases/download/"
-            "v0.5.1/embedding_model.onnx"
+            "v0.5.1/embedding_model.onnx",
+            1_326_578,
         ),
     }
-    for filename, url in assets.items():
+    for filename, (url, expected_size) in assets.items():
         destination = target / filename
         if destination.is_file() and destination.stat().st_size > 1_000:
             continue
         downloaded = _download_verified(
             url,
             destination,
+            expected_size=expected_size,
             maximum_size=25_000_000,
         )
         if downloaded.stat().st_size <= 1_000:
