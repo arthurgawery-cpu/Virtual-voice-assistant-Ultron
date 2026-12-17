@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "id": "system",
+  "name": "System Utilities",
+  "version": "1.0.0",
+  "description": "Status do computador, volume e aplicativos permitidos.",
+  "entrypoint": "plugin.py",
+  "permissions": [
+    "system.read",
+    "system.volume",
+    "apps.launch"
+  ],
+  "commands": [
+    {
+      "name": "system.status",
+      "description": "Mostra CPU, RAM e sistema operacional.",
+      "risk": "free",
+      "permissions": [
+        "system.read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "system.set_volume",
+      "description": "Define volume mestre de 0 a 100 por cento.",
+      "risk": "confirm",
+      "permissions": [
+        "system.volume"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "percent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "percent"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "system.open_app",
+      "description": "Abre aplicativo permitido: browser, files, code ou terminal.",
+      "risk": "confirm",
+      "permissions": [
+        "apps.launch"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string",
+            "enum": [
+              "browser",
+              "files",
+              "code",
+              "terminal"
+            ]
+          }
+        },
+        "required": [
+          "app"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

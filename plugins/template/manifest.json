@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "my_plugin",
+  "name": "My Plugin",
+  "version": "1.0.0",
+  "description": "Modelo mínimo de plugin personalizado.",
+  "entrypoint": "plugin.py",
+  "permissions": [],
+  "commands": [
+    {
+      "name": "my_plugin.hello",
+      "description": "Retorna uma saudação.",
+      "risk": "free",
+      "permissions": [],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  ]
+}

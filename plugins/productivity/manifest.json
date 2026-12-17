@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "id": "productivity",
+  "name": "Productivity",
+  "version": "1.0.0",
+  "description": "Notas, tarefas e lembretes persistentes no SQLite local.",
+  "entrypoint": "plugin.py",
+  "permissions": [
+    "memory.notes",
+    "memory.tasks",
+    "memory.reminders"
+  ],
+  "commands": [
+    {
+      "name": "productivity.note_add",
+      "description": "Salva nota local.",
+      "risk": "free",
+      "permissions": [
+        "memory.notes"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 12000
+          }
+        },
+        "required": [
+          "title",
+          "content"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "productivity.note_list",
+      "description": "Lista e pesquisa notas.",
+      "risk": "free",
+      "permissions": [
+        "memory.notes"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 120,
+            "default": ""
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "productivity.note_delete",
+      "description": "Remove nota por ID.",
+      "risk": "confirm",
+      "permissions": [
+        "memory.notes"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "productivity.task_add",
+      "description": "Cria tarefa com data ISO-8601 opcional.",
+      "risk": "free",
+      "permissions": [
+        "memory.tasks"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "due_at": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "productivity.task_list",
+      "description": "Lista tarefas pendentes.",
+      "risk": "free",
+      "permissions": [
+        "memory.tasks"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "productivity.task_complete",
+      "description": "Conclui uma tarefa por ID.",
+      "risk": "free",
+      "permissions": [
+        "memory.tasks"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "productivity.reminder_add",
+      "description": "Cria lembrete com data/hora ISO-8601 e fuso.",
+      "risk": "free",
+      "permissions": [
+        "memory.reminders"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "remind_at": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "message",
+          "remind_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "productivity.reminder_list",
+      "description": "Lista lembretes pendentes.",
+      "risk": "free",
+      "permissions": [
+        "memory.reminders"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "productivity.reminder_complete",
+      "description": "Conclui um lembrete por ID.",
+      "risk": "free",
+      "permissions": [
+        "memory.reminders"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}
