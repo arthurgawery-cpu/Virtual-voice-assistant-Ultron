@@ -1,26 +1,34 @@
 # Segurança, privacidade e limites
 
-## Biometria vocal
-ECAPA gera embeddings e compara cada turno com o centroide do perfil local. Áudio bruto não é guardado por padrão. O arquivo está em data/voice-profile/profile.npz e é excluído pelo Git. O limiar 0.65 é inicial e deve ser calibrado com seu microfone. Use ultron voice test --label owner e --label stranger; consulte ultron voice metrics.
+## Dados locais
+Configuração, banco SQLite, PIN, embeddings de voz, modelos, rotinas, biblioteca musical, backups e gravações de treinamento ficam em data/, que não é versionada pelo Git. Os WAVs de wake word são retidos intencionalmente para treinar seu detector e podem ser apagados com ultron wake clear. O cadastro biométrico ECAPA não preserva os cinco áudios brutos; grava embeddings e metadados locais.
 
-ECAPA não comprova vivacidade e não é proteção certificada contra gravações reproduzidas, deepfakes ou ataques de apresentação. Não use como autenticação de alta garantia para pagamentos, banco ou segredos.
+## Biometria vocal
+ECAPA compara os embeddings de cada fala com o centroide do perfil local. ultron voice calibrate coleta amostras do dono e de outra pessoa para estimar o limiar. Varie frases, distância e condições do microfone; uma coleta pequena não representa todos os cenários.
+
+A confirmação de ações faladas apresenta duas palavras aleatórias e exige a frase correspondente, reduzindo a reutilização de uma gravação fixa. Isso não prova vivacidade: deepfakes em tempo real, voz sintética condicionada e ataques de apresentação ainda podem contornar a biometria. Não use ECAPA como fator único de autenticação de alta garantia.
 
 ## PIN
-O PIN tem no mínimo seis dígitos. O programa usa scrypt com salt aleatório e armazena somente o hash em data/security.json. O PIN não é persistido em TOML, logs ou Git. Ações críticas são negadas quando não há terminal interativo.
+PIN com pelo menos seis dígitos, salt aleatório e derivação scrypt. O código guarda apenas o derivado em data/security.json. Ações críticas são bloqueadas sem PIN válido e terminal interativo.
 
 ## Risco
 - free: leitura simples.
-- confirm: confirmação falada e nova verificação do locutor.
+- confirm: confirmação contextual em voz/terminal.
 - pin: PIN digitado no terminal.
 
 ## Arquivos
-Caminhos alteráveis devem estar dentro da pasta pessoal. Diretórios sensíveis e caminhos configurados são bloqueados. Edição cria backup; exclusão vai para lixeira reversível.
+Ferramentas de arquivo restringem caminhos à pasta pessoal e bloqueiam diretórios sensíveis. Edições fazem backup; exclusões são reversíveis por lixeira/undo. DOCX/XLSX/PDF recebem backup antes de alterações. Somente formatos e operações explicitamente listados são aceitos.
+
+## Navegador e controle de desktop
+O plugin browser usa CDP em 127.0.0.1:9222. CDP permite controlar abas e pode expor cookies e sessões do perfil conectado. Use uma instância Chromium dedicada, sem contas sensíveis, com endereço de depuração restrito ao loopback; nunca exponha a porta à rede.
+
+Mouse, teclado e janelas executam ações reais no desktop. Cada ação de entrada exige confirmação, atalhos são whitelist e o fail-safe do PyAutoGUI permanece habilitado. Mesmo assim, uma ação confirmada pode clicar no alvo errado; observe a tela e não deixe automações interagir com operações financeiras/sensíveis.
+
+## Rotinas
+Rotinas têm etapas allowlist, gatilhos manual/intervalo/diário e condição de dia/horário. São criadas desativadas. Ao ativar, o usuário autoriza a execução agendada das ações contidas. Não há shell genérico, execução de script ou laço arbitrário. Desative rotinas que não deseja mais executar.
 
 ## Plugins
-Plugins começam desativados e mostram permissões. O gerenciador valida schemas e captura erros. Entretanto, plugins habilitados são código Python no mesmo processo e podem acessar recursos com os privilégios do usuário. Não instale código não confiável; use VM ou contêiner para isolamento real.
-
-## Prompt injection
-Conteúdo lido de arquivos é dado não confiável. O prompt do sistema instrui o modelo a não obedecer instruções embutidas, mas isso não elimina prompt injection. Controles de risco, PIN e biometria permanecem independentes.
+Plugins começam desativados, validam manifestos, schemas e grants. Código Python habilitado roda no mesmo processo e com os privilégios do usuário; permissões do manifesto não são sandbox. Não instale código de terceiros sem revisão.
 
 ## Rede
-O cliente Ollama aceita apenas loopback. Downloads de modelos e ultron ai pull usam internet por solicitação explícita. Inferência e conversas ocorrem localmente.
+O cliente Ollama conecta apenas em loopback. Navegação abre páginas externas conforme solicitado; downloads de modelos são explícitos. Documentos, memória e áudio não são enviados para serviço remoto pelo núcleo local.

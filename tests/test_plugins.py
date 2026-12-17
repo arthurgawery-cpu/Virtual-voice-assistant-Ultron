@@ -29,11 +29,21 @@ def create_manager(tmp_path: Path, monkeypatch):
 def test_plugins_are_disabled_until_granted(tmp_path: Path, monkeypatch) -> None:
     manager = create_manager(tmp_path, monkeypatch)
     assert all(not item["enabled"] for item in manager.list_plugins())
+    plugin_ids = {item["id"] for item in manager.list_plugins()}
+    assert {"documents", "windows", "input", "music", "automation"}.issubset(plugin_ids)
     assert manager.tool_definitions() == []
     manager.enable("productivity", ["memory.notes"])
     names = [item["function"]["name"] for item in manager.tool_definitions()]
     assert "productivity.note_add" in names
     assert "productivity.task_add" not in names
+    created = manager.execute(
+        "productivity.note_add",
+        {"title": "Nota de teste", "content": "Conteúdo local"},
+        confirm=lambda _action: True,
+    )
+    assert created["ok"] is True
+    blocked = manager.execute("productivity.task_add", {})
+    assert blocked["ok"] is False
     manager.enable("developer", ["developer.git.read"])
     names = [item["function"]["name"] for item in manager.tool_definitions()]
     assert "developer.git_status" in names
@@ -83,3 +93,15 @@ def test_file_plugin_archives_and_blocks_zip_slip(tmp_path: Path, monkeypatch) -
     )
     assert blocked["ok"] is False
     assert not (home / "Documents" / "outside.txt").exists()
+
+
+def test_new_plugins_load_without_optional_desktop_dependencies(tmp_path: Path, monkeypatch) -> None:
+    manager = create_manager(tmp_path, monkeypatch)
+    for plugin_id in ("documents", "windows", "input", "music", "automation"):
+        manager.enable(plugin_id)
+    tools = {item["function"]["name"] for item in manager.tool_definitions()}
+    assert "documents.inspect" in tools
+    assert "windows.list" in tools
+    assert "input.click" in tools
+    assert "music.playlist_create" in tools
+    assert "automation.routine_create" in tools

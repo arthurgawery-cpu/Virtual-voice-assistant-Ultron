@@ -1,13 +1,18 @@
-# Primeira configuração do Ultron
+# Configuração completa
 
-A instalação Python não baixa pesos grandes automaticamente.
+## Instalação
 
-## Instalação completa
+Linux Mint/Ubuntu: execute ./scripts/install-full-linux.sh. O instalador prepara Python 3.12, áudio, PyTorch CPU, SpeechBrain, Qt, bibliotecas de documentos, PyAutoGUI, Playwright e utilitários do desktop.
 
-Linux Mint: execute ./scripts/install-full-linux.sh.  
-Windows PowerShell: execute scripts/install-full-windows.ps1.
+Para o navegador Playwright, instale o Chromium uma vez:
 
-## Modelos
+~~~bash
+python -m playwright install chromium
+~~~
+
+Windows: scripts/install-full-windows.ps1; alguns plugins são específicos do Linux/X11.
+
+## Modelos de voz e PIN
 
 ~~~bash
 ultron init
@@ -15,69 +20,126 @@ ultron models download-vad
 ultron models download-whisper --size tiny
 ultron models download-voice --name pt_BR-cadu-medium
 ultron models download-speaker
-~~~
-
-## Cadastro vocal e PIN
-
-~~~bash
 ultron voice enroll
-ultron voice test --label owner
-ultron voice metrics
+ultron voice calibrate
 ultron security set-pin
 ~~~
 
-Use ultron voice test --label stranger com amostras de outras pessoas para medir falsas aceitações. As amostras não são gravadas em disco; somente embeddings ficam em data/voice-profile.
+A calibração solicita amostras de voz do proprietário e de outra pessoa. O limiar estimado deve ser testado novamente em condições reais. Não é proteção anti-spoofing certificada.
 
-## Ollama
+## Palavra de ativação em português
 
-Instale Ollama e inicie o serviço local. Depois:
+O detector CNN é treinado localmente com exemplos da sua pronúncia; não é um arquivo genérico previamente instalado.
+
+~~~bash
+ultron wake collect positive --count 30
+ultron wake collect negative --count 60
+ultron wake train
+ultron wake status
+~~~
+
+As amostras positivas devem conter a palavra “Ultron” isolada. As negativas devem conter fala variada sem a palavra-alvo. Os WAVs ficam em data/wakeword e são excluídos do Git; remova após treinar com ultron wake clear.
+
+Somente depois de testar em seu ambiente edite:
+
+~~~toml
+[voice]
+activation_mode = "wakeword"
+wake_model_path = "data/models/wakeword/ultron.onnx"
+~~~
+
+A validação é uma amostra pequena e local; ajuste quantidade de falas, ruído e limiar se houver falsos positivos/negativos.
+
+## Ollama local
+
+Instale Ollama pelo site oficial e inicie o serviço local. Então:
 
 ~~~bash
 ultron ai status
 ultron ai pull qwen2.5:3b
 ultron ai use qwen2.5:3b
+ultron ask "Quais ferramentas locais você pode usar?"
 ~~~
 
-O pull baixa o modelo pela internet de forma explícita. O cliente de conversa só aceita o serviço em loopback.
+O download é explícito. O cliente do Ultron conversa apenas com o serviço em loopback.
 
-## Plugins
+## Ativação dos plugins
 
-Revise os pedidos antes da ativação. O plugin developer executa pytest local e exige PIN; browser abre pesquisa externa após confirmação.
+Cada plugin começa desativado. Revise as permissões antes de habilitar:
 
 ~~~bash
 ultron plugins list
-ultron plugins info system
+ultron plugins info documents
 ultron plugins enable system
 ultron plugins enable files
 ultron plugins enable productivity
 ultron plugins enable browser
+ultron plugins enable windows
+ultron plugins enable input
+ultron plugins enable documents
+ultron plugins enable music
+ultron plugins enable automation
 ultron plugins enable developer
 ~~~
 
-Plugins Python executam com os privilégios do usuário. Permissões do manifesto não são sandbox do sistema operacional.
+A habilitação exige confirmação e PIN. Plugins habilitados executam sob os privilégios do usuário.
 
-## Interface e autostart
+## Abas Chromium
+
+Instale o Chromium do Playwright e inicie uma instância separada com a porta de depuração restrita ao loopback:
 
 ~~~bash
-ultron desktop
-ultron autostart enable
-ultron autostart status
-ultron autostart disable
+python -m playwright install chromium
+mkdir -p "$HOME/.local/share/ultron-chromium"
+chromium --user-data-dir="$HOME/.local/share/ultron-chromium" --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222
 ~~~
 
-Autostart está implementado para Linux desktop.
+Use o perfil dedicado, não um perfil que contenha sessões de banco, trabalho ou contas sensíveis. Nunca exponha a porta 9222 à rede.
 
-## Wake word Ultron
+## Janelas e teclado/mouse
 
-Não há modelo português pré-treinado incluído. Treine/exporte um classificador ONNX próprio para “Ultron”, coloque-o em data/models/wakeword/ultron.onnx e execute ultron models prepare-wakeword. Depois altere activation_mode para wakeword em config/settings.toml. Até lá, use Ctrl+Espaço.
+- windows: Linux X11/XWayland com wmctrl. Wayland nativo pode limitar o controle.
+- input: PyAutoGUI, X11/Wayland conforme permissões do compositor; ações exigem confirmação.
+- input.type_text: usa clipboard para texto Unicode; no Linux, instale xclip.
 
-## Teste final
+## Música
 
 ~~~bash
-ultron diagnose
+sudo apt install mpv
+ultron plugins enable music
+~~~
+
+O plugin indexa arquivos de áudio locais em formatos comuns. Não há streaming, download, pirataria ou remoção de DRM.
+
+## Rotinas e agendamento
+
+Crie uma rotina com JSON de etapas seguras, iniciando desativada:
+
+~~~bash
+ultron routines create "Começar o dia" --trigger daily --time 08:00 --steps-json '[{"action":"notify","message":"Bom dia!"},{"action":"add_reminder","message":"Revisar agenda","in_minutes":5}]'
+ultron routines list
+ultron routines enable ID_DA_ROTINA
+~~~
+
+Gatilhos: manual, interval e daily. Etapas: notificação, abrir app permitido, volume, brilho, lembrete e condição por dia/horário. No máximo 12 etapas, com condições de um nível.
+
+## Lembretes com janela fechada
+
+~~~bash
+ultron service install
+ultron service status
+~~~
+
+O daemon Linux usa systemd --user e notify-send. A sessão do usuário precisa permanecer ativa. Para remover: ultron service uninstall.
+
+## Verificação
+
+~~~bash
 ultron devices
-ultron listen
+ultron diagnose
 python -m pytest
 ruff check ultron tests
 mypy ultron
 ~~~
+
+Teste pessoalmente áudio, microfone, perfil biométrico, interface, bandeja, atalhos e controles de desktop antes de habilitar ações sensíveis.

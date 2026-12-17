@@ -9,7 +9,7 @@ command -v python3.12 >/dev/null 2>&1 || {
 }
 
 sudo apt update
-sudo apt install -y python3.12-venv libportaudio2 portaudio19-dev pulseaudio-utils xdg-utils libgomp1
+sudo apt install -y python3.12-venv python3-tk scrot xclip wmctrl mpv brightnessctl libnotify-bin libportaudio2 portaudio19-dev pulseaudio-utils xdg-utils libgomp1
 
 if [[ ! -d .venv ]]; then
     python3.12 -m venv .venv
@@ -18,8 +18,7 @@ fi
 source .venv/bin/activate
 python -m pip install --upgrade pip setuptools wheel
 python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -e ".[dev,voice,speaker,desktop,automation]"
-python -m pip install --no-deps "openwakeword==0.6.0"
+python -m pip install -e ".[dev,voice,speaker,desktop,automation,documents,desktop-control,browser-control,wake-training]"
 
 ultron init
 ultron diagnose

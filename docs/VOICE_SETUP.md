@@ -1,95 +1,74 @@
-# Configuração de áudio e voz
+# Configuração de áudio, fala e wake word
 
-## 1. Instalar dependências
+## Dependências e modelos
 
-No Linux Mint / Ubuntu, na raiz do repositório:
-
-```bash
-./scripts/install-voice-linux.sh
+~~~bash
+./scripts/install-full-linux.sh
 source .venv/bin/activate
-```
-
-O instalador prepara o ambiente Python e as bibliotecas de áudio. Não baixa modelos grandes automaticamente.
-
-## 2. Baixar os modelos locais
-
-```bash
 ultron models download-vad
 ultron models download-whisper --size tiny
 ultron models download-voice --name pt_BR-cadu-medium
-```
+ultron models download-speaker
+~~~
 
-Tamanhos aproximados: o modelo Whisper tiny ocupa dezenas de MB e a voz Piper cadu medium cerca de 63 MB, além dos arquivos auxiliares. O VAD também ocupa poucos MB. Os arquivos ficam em `data/models/`.
+## Dispositivos e testes
 
-## 3. Selecionar dispositivos
-
-```bash
+~~~bash
 ultron devices
-```
-
-Edite `config/settings.toml`:
-
-```toml
-[audio]
-input_device = -1
-output_device = -1
-sample_rate = 16000
-channels = 1
-output_volume = 1.0
-speech_rate = 1.0
-```
-
-Use `-1` para o dispositivo padrão. Para selecionar um dispositivo específico, informe o índice exibido por `ultron devices`.
-
-## 4. Testar voz de saída
-
-```bash
 ultron speak "Olá. Eu sou o Ultron."
-```
-
-## 5. Testar microfone e transcrição
-
-```bash
 ultron listen --push-to-talk
-```
+~~~
 
-Pressione ENTER no terminal para ativar, fale uma frase e aguarde a transcrição. O modo `--once` encerra depois da primeira fala. Digite `q` e pressione ENTER para sair.
+Use -1 em config/settings.toml para usar o dispositivo padrão. Para seleção específica, informe o índice mostrado por ultron devices.
 
-Atalhos globais:
-- `Ctrl + Espaço`: ativar escuta.
-- `Ctrl + Alt + Espaço`: interromper fala.
-- `Ctrl + Shift + Esc`: parada de emergência.
+No push-to-talk, ENTER ativa, m silencia, u reativa e q encerra. Atalhos globais: Ctrl+Espaço ativa, Ctrl+Alt+Espaço interrompe e Ctrl+Shift+Esc encerra. No Wayland, atalhos globais podem ser limitados; use push-to-talk como alternativa.
 
-No Wayland, atalhos globais podem não ser capturados pelo compositor. Use `--push-to-talk` como alternativa ou uma sessão Xorg/XWayland compatível.
+## Cadastro e calibração do locutor
 
-## 6. Conversa e interrupção
+~~~bash
+ultron voice enroll
+ultron voice test --label owner
+ultron voice calibrate
+ultron voice metrics
+~~~
 
-Após ativar, o Ultron aceita várias falas dentro do intervalo `conversation_seconds`. A detecção de silêncio finaliza cada trecho. Durante a reprodução do Piper, “para”, “cancela”, “silêncio” e equivalentes podem interromper a fala quando o microfone capta claramente a voz. O atalho de interrupção é o caminho mais confiável, sobretudo com caixas de som; um headset reduz a chance de captar a própria voz sintetizada.
+O cadastro usa cinco frases. As gravações são processadas na memória e somente embeddings são guardados em data/voice-profile. Calibração pede várias amostras próprias e amostras de outra pessoa. A pontuação obtida não certifica que a voz é ao vivo.
 
-## 7. Palavra de ativação “Ultron”
+Para operações de risco médio, o Ultron solicita duas palavras aleatórias e exige uma frase de confirmação dinâmica. Isso dificulta reproduzir uma confirmação fixa, mas não impede clonagem de voz em tempo real.
 
-Por padrão, `activation_mode = "hotkey"`. Os classificadores prontos do openWakeWord não são tratados como detectores da palavra portuguesa “Ultron”. Para usar um classificador personalizado:
+## Treinar “Ultron” em português
 
-1. Treine um detector com a ferramenta/documentação oficial openWakeWord para a expressão em português.
-2. Exporte o classificador em ONNX.
-3. Coloque-o em `data/models/wakeword/ultron.onnx`.
-4. Prepare somente os recursos auxiliares ONNX: `ultron models prepare-wakeword`. O comando não baixa classificadores pré-treinados.
-5. Edite:
+O classificador é treinado localmente porque a pronúncia depende de sua voz. Use variedade na forma de dizer “Ultron”, distância do microfone e ruído ambiente.
 
-```toml
+~~~bash
+ultron wake collect positive --count 30
+ultron wake collect negative --count 60
+ultron wake train
+ultron wake status
+~~~
+
+Nas positivas, fale apenas “Ultron”. Nas negativas, grave fala comum sem dizer a palavra. O treinamento exige pelo menos 15 positivas e 25 negativas; 30/60 é o ponto de partida recomendado. Os WAVs são preservados em data/wakeword até você executar:
+
+~~~bash
+ultron wake clear
+~~~
+
+O modelo exportado fica em data/models/wakeword/ultron.onnx, com limiar e métricas de validação em ultron.metadata.json. Revise o desempenho, repita a coleta se necessário e teste em cada ambiente. A amostra de validação não garante falsos disparos baixos.
+
+Quando o detector estiver adequado, altere em config/settings.toml:
+
+~~~toml
 [voice]
 activation_mode = "wakeword"
 wake_model_path = "data/models/wakeword/ultron.onnx"
-wake_model_threshold = 0.65
-wake_assets_dir = "data/models/wakeword-assets"
-```
+~~~
 
-O limiar exige calibração com sua voz, microfone e ruído ambiente. Um classificador mal treinado pode gerar falsos disparos ou deixar de detectar a palavra. O atalho continua ativo como alternativa.
+Mantenha o atalho como alternativa.
 
-## Limitações desta etapa
+## Solução de problemas
 
-- O sistema transcreve e confirma o texto em voz; o cérebro conversacional com Ollama chega na Etapa 4.
-- A verificação biométrica de que o locutor é você será implementada na Etapa 3. Não use reconhecimento de voz como mecanismo de autorização para ações sensíveis.
-- A interrupção por voz depende da acústica. O atalho interrompe diretamente o player.
-- No hardware de referência, tiny/CPU int8 é o ponto inicial; latência menor que dois segundos não é garantida.
-- Nenhuma amostra do microfone é salva por padrão.
+- Sem captura: confira ultron devices, permissões do microfone e PulseAudio/PipeWire.
+- Sem som: teste ultron speak, escolha output_device e confira a voz Piper.
+- STT lento: inicie com Whisper tiny, CPU int8 e até quatro threads.
+- Wake word dispara demais: acrescente exemplos negativos com vozes, ruídos e palavras parecidas; aumente o limiar manualmente se necessário.
+- Atalhos não funcionam: no Wayland use push-to-talk ou sessão Xorg compatível.

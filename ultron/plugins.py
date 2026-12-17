@@ -236,8 +236,12 @@ class PluginManager:
             if not isinstance(entry, dict) or entry.get("enabled") is not True:
                 continue
             grants = entry.get("permissions", [])
-            if not isinstance(grants, list) or not set(manifest.permissions).issubset(set(grants)):
-                errors.append(f"{plugin_id}: permissões solicitadas não foram concedidas.")
+            if (
+                not isinstance(grants, list)
+                or not all(isinstance(grant, str) for grant in grants)
+                or not set(grants).issubset(set(manifest.permissions))
+            ):
+                errors.append(f"{plugin_id}: o registro contém grants inválidos.")
                 continue
             module_name = f"ultron_user_plugin_{plugin_id}"
             try:

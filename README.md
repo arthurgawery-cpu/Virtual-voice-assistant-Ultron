@@ -1,27 +1,28 @@
 # Ultron — assistente pessoal local
 
-Assistente de voz em português brasileiro com execução local, autenticação vocal, memória SQLite, ferramentas seguras e plugins.
+Assistente pessoal em português brasileiro com voz local, IA via Ollama, biometria vocal, ferramentas de produtividade e automação de desktop.
 
-**Versão:** 0.3.0 | **Python:** 3.12+ | **Licença:** GPL-3.0-or-later
+**Versão:** 0.4.0 | **Python:** 3.12+ | **Licença:** GPL-3.0-or-later  
+**Plataforma principal:** Linux Mint / Ubuntu.
 
-> As etapas 1–7 estão integradas no código. O primeiro uso exige downloads/cadastro de modelos, PIN e perfil vocal. A wake word “Ultron” requer classificador ONNX treinado especificamente em português; até lá, Ctrl+Espaço é a ativação funcional. Hardware de áudio e interface precisam de validação no seu PC.
+O projeto é local-first: modelos de voz, memória, documentos, playlists, rotinas e credenciais ficam no computador. Não há API paga nem backend obrigatório. Downloads de modelos e instalação de dependências usam a internet quando solicitados.
 
 ## Instalação — Linux Mint / Ubuntu
 
 ~~~bash
 sudo apt update
-sudo apt install -y git python3.12 python3.12-venv libportaudio2 portaudio19-dev pulseaudio-utils xdg-utils libgomp1
+sudo apt install -y git python3.12 python3.12-venv
 git clone https://github.com/arthurgawery-cpu/Virtual-voice-assistant-Ultron.git
 cd Virtual-voice-assistant-Ultron
 ./scripts/install-full-linux.sh
 source .venv/bin/activate
 ~~~
 
-Windows PowerShell: scripts/install-full-windows.ps1.
+Windows: scripts/install-full-windows.ps1. O app e parte dos plugins podem funcionar; janelas via wmctrl, player mpv por socket Unix e serviço systemd --user são recursos Linux.
 
-A instalação inclui PyTorch CPU, SpeechBrain, PySide6 e dependências de voz. Os pesos de modelos não são baixados automaticamente.
+O instalador prepara as dependências de voz, interface, biometria, documentos, controle de desktop, navegador, treinamento ONNX e plugins Linux. Pesos de modelos grandes não são baixados automaticamente.
 
-## Configuração inicial
+## Primeiro uso
 
 ~~~bash
 ultron init
@@ -30,30 +31,131 @@ ultron models download-whisper --size tiny
 ultron models download-voice --name pt_BR-cadu-medium
 ultron models download-speaker
 ultron voice enroll
+ultron voice calibrate
 ultron security set-pin
+~~~
+
+Instale o Ollama localmente pelo site oficial e inicie seu serviço. Depois:
+
+~~~bash
+ultron ai status
 ultron ai pull qwen2.5:3b
 ultron ai use qwen2.5:3b
+ultron ask "Resuma as ferramentas disponíveis"
 ~~~
+
+A conversa e a inferência são locais; o comando ai pull baixa o modelo pela internet.
+
+## Palavra de ativação “Ultron”
+
+O projeto inclui coletor, treinamento em CPU e exportação ONNX próprios. Como o detector precisa aprender sua pronúncia e seu microfone, gere o modelo no próprio computador:
+
+~~~bash
+ultron wake collect positive --count 30
+ultron wake collect negative --count 60
+ultron wake train
+ultron wake status
+~~~
+
+Nas amostras positivas, diga somente “Ultron”. Nas negativas, fale frases variadas sem dizer “Ultron”. Grave em ambiente e distâncias variados. As amostras WAV permanecem em data/wakeword; remova-as após treinar com ultron wake clear. O classificador fica em data/models/wakeword/ultron.onnx.
+
+Após testar falsos disparos, altere em config/settings.toml:
+
+~~~toml
+[voice]
+activation_mode = "wakeword"
+wake_model_path = "data/models/wakeword/ultron.onnx"
+~~~
+
+Mantenha Ctrl+Espaço como alternativa. Acurácia de validação local não garante funcionamento em ruído ou microfone diferentes.
+
+## Biometria e segurança
+
+- ultron voice enroll: cadastra cinco frases; somente embeddings são mantidos.
+- ultron voice calibrate: mede amostras do proprietário e de outra pessoa e sugere limiar.
+- A confirmação falada de ações gera duas palavras aleatórias a cada solicitação.
+- Ações críticas exigem PIN digitado no terminal.
+- O PIN usa scrypt e é guardado localmente em data/security.json.
+- Os plugins começam desativados e precisam ser autorizados individualmente.
+
+ECAPA e desafio aleatório não são autenticação com vivacidade certificada. Não use como única proteção de banco, pagamentos ou segredos críticos. Plugins Python executam com os privilégios da conta; os grants não são sandbox do sistema operacional.
 
 ## Plugins
 
-Os plugins incluídos começam desativados:
+Exiba as permissões e ative apenas os recursos necessários:
 
 ~~~bash
 ultron plugins list
-ultron plugins info system
-ultron plugins enable system
-ultron plugins enable files
-ultron plugins enable productivity
-ultron plugins enable browser
-ultron plugins enable developer
+ultron plugins info documents
+ultron plugins enable documents
+ultron plugins enable windows
+ultron plugins enable input
+ultron plugins enable music
+ultron plugins enable automation
 ~~~
 
-system: status, volume e abertura de aplicativos allowlist. files: operações dentro da pasta pessoal, backups e lixeira reversível. productivity: notas, tarefas e lembretes SQLite. browser: pesquisa no navegador após confirmação. developer: Git status/log e pytest local com PIN.
+| Plugin | Recursos principais |
+|---|---|
+| system | CPU, RAM, bateria, volume, brilho, bloqueio, energia e apps permitidos |
+| files | Arquivos locais, pesquisa, edição com backup, lixeira, undo, ZIP |
+| productivity | Notas, tarefas e lembretes SQLite |
+| browser | Pesquisa web e controle de abas Chromium via CDP |
+| windows | Listar, focar, minimizar, restaurar, maximizar, mover/redimensionar e fechar janelas no X11 |
+| input | Mouse, arraste, clique, rolagem, texto Unicode e teclas permitidas |
+| documents | DOCX, PDFs e planilhas XLSX |
+| music | Biblioteca de áudio local, player mpv e playlists |
+| automation | Rotinas com agenda, condições e etapas encadeadas |
+| developer | Git status/log e pytest local protegido por PIN |
 
-Plugins Python habilitados executam com os privilégios do usuário. Grants não são sandbox de sistema operacional; habilite apenas código confiável.
+### Documentos
 
-## Uso
+O plugin documents lê DOCX/PDF/XLSX; cria, acrescenta e substitui texto em DOCX; lê e atualiza células XLSX; extrai texto, gira, mescla e divide PDFs. Alterações criam backup. Não é um editor Office completo: macros, arquivos legados .doc/.xls, PDFs criptografados e edição avançada de layout não são suportados. A substituição de texto em DOCX pode simplificar a formatação do parágrafo editado.
+
+### Abas do navegador
+
+O controle de abas usa Playwright e Chromium DevTools Protocol em loopback. Instale o navegador do Playwright:
+
+~~~bash
+python -m playwright install chromium
+~~~
+
+Inicie uma instância Chromium dedicada, com perfil separado, somente na interface local:
+
+~~~bash
+mkdir -p "$HOME/.local/share/ultron-chromium"
+chromium --user-data-dir="$HOME/.local/share/ultron-chromium" --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222
+~~~
+
+O executável pode se chamar chromium-browser ou google-chrome na distribuição. Não exponha a porta 9222 à rede. Use um perfil separado, sem sessões sensíveis.
+
+### Música
+
+Instale mpv (sudo apt install mpv) e indexe sua pasta. Peça ao Ultron para indexar ~/Music, pesquisar faixas, criar playlists e reproduzi-las. A biblioteca é local e não baixa nem contorna DRM.
+
+### Rotinas
+
+As rotinas suportam gatilho manual, intervalo e horário diário, filtros por dia da semana/horário e até 12 etapas seguras, inclusive condições. Exemplo pela CLI:
+
+~~~bash
+ultron routines create "Começar o dia" --trigger daily --time 08:00 --steps-json '[{"action":"notify","message":"Bom dia!"},{"action":"condition","when":{"weekday":[0,1,2,3,4]},"then":[{"action":"open_app","app":"browser"}],"else":[{"action":"notify","message":"Hoje é fim de semana."}]}]'
+ultron routines list
+ultron routines enable ID_DA_ROTINA
+~~~
+
+Também é possível gerenciar as rotinas por voz/IA com o plugin automation. Rotinas agendadas começam desativadas e só executam etapas de uma lista permitida; não existe execução de shell genérico.
+
+## Lembretes em segundo plano
+
+Para receber notificações mesmo com a janela do Ultron fechada, instale o serviço do usuário:
+
+~~~bash
+ultron service install
+ultron service status
+~~~
+
+Para desinstalar: ultron service uninstall. O serviço usa systemd --user e notify-send; a sessão Linux do usuário precisa estar ativa. Sem o serviço, as notificações de voz são anunciadas enquanto ultron listen estiver aberto.
+
+## Uso diário
 
 ~~~bash
 ultron listen
@@ -66,27 +168,9 @@ ultron desktop
 ultron autostart enable
 ~~~
 
-Atalhos: Ctrl+Espaço ativa, Ctrl+Alt+Espaço interrompe, Ctrl+Shift+Esc para tudo. Em push-to-talk, ENTER ativa, m silencia, u reativa e q encerra.
+Atalhos: Ctrl+Espaço ativa, Ctrl+Alt+Espaço interrompe, Ctrl+Shift+Esc encerra. No push-to-talk: ENTER ativa, m silencia, u reativa, q encerra.
 
-## Recursos incluídos
-
-- Captura de áudio, Silero VAD, redução de ruído, faster-whisper CPU int8 e Piper.
-- Biometria ECAPA em cada turno, perfil local e métricas de aceitação.
-- Ollama local com tools, comandos determinísticos e calculadora restrita.
-- PIN scrypt, confirmações, auditoria, diretórios protegidos, backup, lixeira e desfazer.
-- SQLite para preferências, notas, tarefas, lembretes e métricas.
-- Plugins desativados por padrão com manifesto, grants e validação de parâmetros.
-- Interface PySide6, bandeja, mute, histórico, configurações, gerenciador de plugins e autostart Linux.
-
-## Limitações
-
-- Não existe classificador Ultron em português incluso; treine o ONNX próprio. Mantenha ativação por atalho até então.
-- ECAPA não é sistema anti-spoofing certificado; calibre limiar e teste com amostras genuínas/estranhas.
-- Lembretes são persistidos e entregues enquanto o assistente está aberto, não quando o processo está desligado.
-- Compactação/extração ZIP com defesa contra path traversal, status de bateria, brilho, bloqueio e energia em Linux, busca do navegador e ferramentas Git/pytest foram adicionados aos plugins. Controle completo de abas/janelas, Office/PDF avançado, envio de mensagens e terminal genérico não estão incluídos.
-- Teste áudio, biometria, atalhos e GUI no PC físico antes de usar ações sensíveis.
-
-## Testes
+## Validação
 
 ~~~bash
 python -m pytest
@@ -94,4 +178,4 @@ ruff check ultron tests
 mypy ultron
 ~~~
 
-GitHub Actions roda testes, lint e tipagem em cada push. Consulte docs/SECURITY.md, docs/PLUGINS.md, docs/PRODUCT_SETUP.md e docs/VOICE_SETUP.md.
+GitHub Actions executa essas verificações em cada push. CI verde não substitui testes do microfone, saída de áudio, biometria, GUI, atalhos, Chromium, wmctrl e dispositivos do seu PC.

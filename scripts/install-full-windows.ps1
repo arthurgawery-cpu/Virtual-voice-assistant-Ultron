@@ -11,10 +11,8 @@ $Python = Join-Path $RootDir ".venv\Scripts\python.exe"
 if ($LASTEXITCODE -ne 0) { throw "Falha ao atualizar ferramentas." }
 & $Python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
 if ($LASTEXITCODE -ne 0) { throw "Falha ao instalar PyTorch CPU." }
-& $Python -m pip install -e ".[dev,voice,speaker,desktop,automation]"
+& $Python -m pip install -e ".[dev,voice,speaker,desktop,automation,documents,desktop-control,browser-control,wake-training]"
 if ($LASTEXITCODE -ne 0) { throw "Falha ao instalar dependências." }
-& $Python -m pip install --no-deps "openwakeword==0.6.0"
-if ($LASTEXITCODE -ne 0) { throw "Falha ao instalar openWakeWord." }
 $Ultron = Join-Path $RootDir ".venv\Scripts\ultron.exe"
 & $Ultron init
 if ($LASTEXITCODE -ne 0) { throw "Falha ao inicializar dados." }

@@ -47,11 +47,22 @@ def _parser() -> argparse.ArgumentParser:
     voice=mc.add_parser("download-voice")
     voice.add_argument("--name",choices=("pt_BR-cadu-medium","pt_BR-jeff-medium"),default="pt_BR-cadu-medium")
     mc.add_parser("download-speaker")
-    mc.add_parser("prepare-wakeword")
+
+    wake=commands.add_parser("wake",help="Treina o detector português da palavra Ultron.")
+    wc=wake.add_subparsers(dest="wake_command",required=True)
+    collect=wc.add_parser("collect",help="Coleta exemplos de fala positiva ou negativa.")
+    collect.add_argument("label",choices=("positive","negative"))
+    collect.add_argument("--count",type=int,default=30)
+    wc.add_parser("train",help="Treina e exporta o classificador ONNX local.")
+    wc.add_parser("status",help="Mostra dados e estado do detector.")
+    wc.add_parser("clear",help="Apaga as amostras locais de treinamento.")
 
     voicecmd=commands.add_parser("voice",help="Cadastro e teste de identidade vocal.")
     vc=voicecmd.add_subparsers(dest="voice_command",required=True)
     vc.add_parser("enroll",help="Cadastro guiado com cinco frases.")
+    calibrate=vc.add_parser("calibrate",help="Calibra o limiar com amostras do proprietário e de outra pessoa.")
+    calibrate.add_argument("--owner-count",type=int,default=8)
+    calibrate.add_argument("--stranger-count",type=int,default=8)
     test=vc.add_parser("test",help="Testa pontuação de semelhança do locutor.")
     test.add_argument("--label",choices=("owner","stranger"),default=None)
     vc.add_parser("metrics",help="Mostra aceitações/rejeições registradas.")
@@ -120,6 +131,24 @@ def _parser() -> argparse.ArgumentParser:
     autostart=commands.add_parser("autostart",help="Configura início junto ao sistema.")
     at=autostart.add_subparsers(dest="autostart_command",required=True)
     at.add_parser("enable"); at.add_parser("disable"); at.add_parser("status")
+
+    service=commands.add_parser("service",help="Gerencia o serviço de lembretes e rotinas em segundo plano.")
+    svc=service.add_subparsers(dest="service_command",required=True)
+    svc.add_parser("install"); svc.add_parser("uninstall"); svc.add_parser("status")
+    commands.add_parser("daemon",help="Executa o serviço em primeiro plano.")
+
+    routines=commands.add_parser("routines",help="Gerencia automações personalizadas.")
+    rc2=routines.add_subparsers(dest="routines_command",required=True)
+    create_routine_parser=rc2.add_parser("create",help="Cria uma rotina a partir de uma lista JSON de etapas.")
+    create_routine_parser.add_argument("name")
+    create_routine_parser.add_argument("--trigger",choices=("manual","interval","daily"),default="manual")
+    create_routine_parser.add_argument("--steps-json",required=True)
+    create_routine_parser.add_argument("--interval-minutes",type=int,default=None)
+    create_routine_parser.add_argument("--time",default=None)
+    rc2.add_parser("list")
+    for routine_action in ("enable","disable","run","delete"):
+        action_parser=rc2.add_parser(routine_action)
+        action_parser.add_argument("id")
     return parser
 
 
@@ -244,6 +273,40 @@ def _voice_command(args:argparse.Namespace,settings:Settings)->int:
             profile_path.with_suffix(".json").unlink(missing_ok=True)
             print("Perfil local apagado.")
             return 0
+        if args.voice_command=="calibrate":
+            if not 2 <= args.owner_count <= 30 or not 2 <= args.stranger_count <= 30:
+                raise ValueError("Use de 2 a 30 amostras por grupo.")
+            verifier=SpeakerVerifier(model_path,profile_path,settings.security.speaker_threshold)
+            owner_scores=[]
+            stranger_scores=[]
+            print("Calibração biométrica. As gravações são avaliadas em memória e descartadas.")
+            for index in range(args.owner_count):
+                input(f"Proprietário {index+1}/{args.owner_count}: pressione ENTER e leia uma frase espontânea.")
+                owner_scores.append(verifier.score(_record_sample(settings,5.0)))
+            for index in range(args.stranger_count):
+                input(f"Outra pessoa {index+1}/{args.stranger_count}: pressione ENTER e leia uma frase espontânea.")
+                stranger_scores.append(verifier.score(_record_sample(settings,5.0)))
+            candidates=[step/100 for step in range(5,101)]
+            def rates(threshold:float)->tuple[float,float]:
+                false_accept=sum(score>=threshold for score in stranger_scores)/len(stranger_scores)
+                false_reject=sum(score<threshold for score in owner_scores)/len(owner_scores)
+                return false_accept,false_reject
+            selected=min(candidates,key=lambda threshold:(abs(rates(threshold)[0]-rates(threshold)[1]),sum(rates(threshold))))
+            false_accept,false_reject=rates(selected)
+            content=settings.config_path.read_text(encoding="utf-8")
+            updated,count=re.subn(
+                r"(?ms)(\[security\].*?^speaker_threshold\s*=\s*)[0-9]+(?:\.[0-9]+)?",
+                lambda match:str(match.group(1))+f"{selected:.2f}",
+                content,
+                count=1,
+            )
+            if count!=1:
+                raise RuntimeError("Não localizei [security].speaker_threshold no TOML.")
+            settings.config_path.write_text(updated,encoding="utf-8")
+            print(f"Limiar calibrado: {selected:.2f}")
+            print(f"Falsa aceitação na amostra: {false_accept:.1%}; falsa rejeição: {false_reject:.1%}.")
+            print("Resultado indicativo, não certificação anti-spoofing; use amostras variadas e não compartilhe o perfil biométrico.")
+            return 0
         if args.voice_command=="metrics":
             metrics=_store(settings).speaker_metrics()
             print(f"Aceitos: {metrics['accepted']}")
@@ -269,7 +332,7 @@ def _voice_command(args:argparse.Namespace,settings:Settings)->int:
 def _models_command(args:argparse.Namespace,settings:Settings)->int:
     try:
         from ultron.voice.models import (
-            download_piper_voice,download_silero_vad,download_whisper_model,prepare_wakeword_assets
+            download_piper_voice,download_silero_vad,download_whisper_model
         )
         if args.models_command=="download-vad":
             result=download_silero_vad(settings)
@@ -280,13 +343,61 @@ def _models_command(args:argparse.Namespace,settings:Settings)->int:
         elif args.models_command=="download-speaker":
             from ultron.speaker import download_speaker_model
             result=f"Modelo ECAPA disponível em {download_speaker_model(_speaker_model_path(settings))}"
-        else:
-            result=prepare_wakeword_assets(settings)
         print(result)
         return 0
     except Exception as exc:
         print(f"Falha ao preparar modelo: {exc}",file=sys.stderr)
         return 1
+
+
+def _wake_command(args:argparse.Namespace,settings:Settings)->int:
+    from ultron.voice.wake_training import save_wake_sample,train_custom_wakeword,wake_data_dir,wake_sample_counts
+    if args.wake_command=="status":
+        counts=wake_sample_counts(settings)
+        model=Path(settings.voice.wake_model_path).expanduser()
+        if not model.is_absolute():
+            model=(settings.project_root/model).resolve()
+        print(f"Amostras positivas: {counts['positive']}")
+        print(f"Amostras negativas: {counts['negative']}")
+        print(f"Modelo ONNX: {'instalado' if model.is_file() else 'ainda não treinado'} ({model})")
+        metadata=model.with_name("ultron.metadata.json")
+        if metadata.is_file():
+            print(metadata.read_text(encoding="utf-8"))
+        return 0
+    if args.wake_command=="collect":
+        if not 1<=args.count<=100:
+            print("A quantidade deve estar entre 1 e 100.",file=sys.stderr)
+            return 2
+        instructions=("Diga somente 'Ultron' em tom natural." if args.label=="positive"
+                      else "Fale uma frase natural sem pronunciar a palavra 'Ultron'.")
+        print(f"Coleta {args.label}: {instructions}")
+        for index in range(args.count):
+            input(f"Amostra {index+1}/{args.count}. Pressione ENTER para gravar.")
+            try:
+                saved=save_wake_sample(settings,args.label,_record_sample(settings,1.5))
+            except Exception as exc:
+                print(f"Amostra descartada: {exc}",file=sys.stderr)
+                continue
+            print(f"Salva: {saved.name}")
+        print("Coleta concluída. Faça as duas classes antes de treinar.")
+        return 0
+    if args.wake_command=="train":
+        try:
+            metadata=train_custom_wakeword(settings)
+        except Exception as exc:
+            print(f"Falha no treinamento ONNX: {exc}",file=sys.stderr)
+            return 1
+        print(f"Detector ONNX treinado em {metadata['created_at']}")
+        print(f"Limiar: {metadata['threshold']:.2f} | acurácia de validação: {metadata['validation_balanced_accuracy']:.1%}")
+        print("Teste no ambiente real e ajuste a coleta se houver falsos disparos.")
+        return 0
+    if not _confirm("apagar todas as amostras locais da wake word"):
+        print("Cancelado.")
+        return 1
+    import shutil
+    shutil.rmtree(wake_data_dir(settings),ignore_errors=True)
+    print("Amostras de treinamento removidas; o modelo ONNX existente foi preservado.")
+    return 0
 
 
 def _ai_command(args:argparse.Namespace,settings:Settings)->int:
@@ -489,6 +600,54 @@ def _productivity_command(args:argparse.Namespace,settings:Settings)->int:
     return 0
 
 
+def _routines_command(args:argparse.Namespace,settings:Settings)->int:
+    from ultron.routines import (
+        RoutineError,create_routine,delete_routine,list_routines,
+        run_routine,set_routine_enabled,
+    )
+    store=_store(settings)
+    try:
+        if args.routines_command=="create":
+            routine_id=create_routine(
+                settings,args.name,args.trigger,args.steps_json,
+                args.interval_minutes,args.time,
+            )
+            print(f"Rotina criada e desativada por padrão. ID: {routine_id}")
+            return 0
+        if args.routines_command=="list":
+            for item in list_routines(settings):
+                print(
+                    f"[{item['id']}] {item['name']} | gatilho={item['trigger']} | "
+                    f"ativa={'sim' if item['enabled'] else 'não'} | etapas={len(item['steps'])}"
+                )
+            return 0
+        routine_id=str(args.id)
+        if args.routines_command=="enable":
+            if not _confirm("ativar a rotina agendada"):
+                return 1
+            changed=set_routine_enabled(settings,routine_id,True)
+            print("Rotina ativada." if changed else "Rotina não encontrada.")
+            return 0 if changed else 1
+        if args.routines_command=="disable":
+            changed=set_routine_enabled(settings,routine_id,False)
+            print("Rotina desativada." if changed else "Rotina não encontrada.")
+            return 0 if changed else 1
+        if args.routines_command=="run":
+            if not _confirm("executar a rotina e suas etapas permitidas"):
+                return 1
+            result=run_routine(settings,store,routine_id)
+            print(result["message"])
+            return 0 if result["ok"] else 1
+        if not _confirm("remover a rotina salva"):
+            return 1
+        changed=delete_routine(settings,routine_id)
+        print("Rotina removida." if changed else "Rotina não encontrada.")
+        return 0 if changed else 1
+    except (RoutineError,ValueError,OSError) as exc:
+        print(f"Falha ao gerenciar rotina: {exc}",file=sys.stderr)
+        return 1
+
+
 def _timer(args:argparse.Namespace, settings:Settings)->int:
     match=re.fullmatch(r"(\d+)(s|m|h)",args.duration.lower())
     if not match:
@@ -547,6 +706,8 @@ def _main(argv:Sequence[str]|None=None)->int:
         return _models_command(args,settings)
     if args.command=="voice":
         return _voice_command(args,settings)
+    if args.command=="wake":
+        return _wake_command(args,settings)
     if args.command=="ai":
         return _ai_command(args,settings)
     if args.command=="plugins":
@@ -559,6 +720,8 @@ def _main(argv:Sequence[str]|None=None)->int:
         return _productivity_command(args,settings)
     if args.command=="timer":
         return _timer(args,settings)
+    if args.command=="routines":
+        return _routines_command(args,settings)
     if args.command=="speak":
         return _speak(" ".join(args.text),settings)
     if args.command=="ask":
@@ -585,6 +748,12 @@ def _main(argv:Sequence[str]|None=None)->int:
     if args.command=="autostart":
         from ultron.autostart import manage_autostart
         return manage_autostart(args.autostart_command)
+    if args.command=="service":
+        from ultron.autostart import manage_service
+        return manage_service(args.service_command,settings)
+    if args.command=="daemon":
+        from ultron.daemon import run_daemon
+        return run_daemon(str(settings.config_path))
     if args.command=="init":
         paths=prepare_runtime_directories(settings)
         configure_logging(settings)

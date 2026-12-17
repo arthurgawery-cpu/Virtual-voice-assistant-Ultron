@@ -4,6 +4,7 @@ from __future__ import annotations
 import getpass
 import logging
 import queue
+import secrets
 import sys
 import threading
 import time
@@ -135,12 +136,14 @@ class VoiceEngine:
         return accepted
 
     def _confirm_by_voice(self,capture:AudioCapture,action:str)->bool:
+        words=("azul","casa","livro","praia","janela","nuvem","ponte","verde","cobre","flor")
+        challenge=f"{secrets.choice(words)} {secrets.choice(words)}"
         if self.speaker is not None:
             try:
                 self.speaker.start(
                     (
                         f"Confirma a ação {action}? Para autorizar, diga: "
-                        "eu confirmo esta ação. Para cancelar, diga: eu cancelo esta ação."
+                        f"eu confirmo {challenge}. Para cancelar, diga: eu cancelo esta ação."
                     ),
                     self.settings.audio.output_volume,
                     self.settings.audio.speech_rate,
@@ -181,11 +184,7 @@ class VoiceEngine:
         if not self._verify(audio):
             return False
         phrase=normalize_text(self.transcriber.transcribe(audio))
-        return phrase in {
-            "eu confirmo esta acao",
-            "confirmo esta acao",
-            "eu autorizo esta acao",
-        }
+        return phrase == normalize_text(f"eu confirmo {challenge}")
 
     def _pin_callback(self)->str | None:
         if not sys.stdin.isatty():
@@ -290,7 +289,7 @@ class VoiceEngine:
                                 break
                     if (
                         not recording and not playing and active_until<=now
-                        and self.wake is not None and self.wake.score(block)>=self.settings.voice.wake_model_threshold
+                        and self.wake is not None and self.wake.score(block)>=getattr(self.wake,"threshold",self.settings.voice.wake_model_threshold)
                     ):
                         active_until=now+self.settings.audio.conversation_seconds
                         print("Ultron ativo. Pode falar.")

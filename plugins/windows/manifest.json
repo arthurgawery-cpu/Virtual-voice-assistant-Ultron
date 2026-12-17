@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "windows",
+  "name": "Window Manager",
+  "version": "1.0.0",
+  "description": "Controle de janelas no Linux X11/XWayland via wmctrl, sem execução de shell.",
+  "entrypoint": "plugin.py",
+  "permissions": ["windows.read", "windows.control"],
+  "commands": [
+    {"name":"windows.list","description":"Lista janelas abertas com título, ID e geometria.","risk":"free","permissions":["windows.read"],"parameters":{"type":"object","properties":{},"additionalProperties":false}},
+    {"name":"windows.focus","description":"Traz uma janela à frente usando o ID obtido em windows.list.","risk":"confirm","permissions":["windows.control"],"parameters":{"type":"object","properties":{"window_id":{"type":"string","pattern":"^0x[0-9a-fA-F]{1,16}$","maxLength":18}},"required":["window_id"],"additionalProperties":false}},
+    {"name":"windows.minimize","description":"Minimiza uma janela identificada pelo ID.","risk":"confirm","permissions":["windows.control"],"parameters":{"type":"object","properties":{"window_id":{"type":"string","pattern":"^0x[0-9a-fA-F]{1,16}$","maxLength":18}},"required":["window_id"],"additionalProperties":false}},
+    {"name":"windows.restore","description":"Restaura uma janela minimizada.","risk":"confirm","permissions":["windows.control"],"parameters":{"type":"object","properties":{"window_id":{"type":"string","pattern":"^0x[0-9a-fA-F]{1,16}$","maxLength":18}},"required":["window_id"],"additionalProperties":false}},
+    {"name":"windows.maximize","description":"Maximiza uma janela.","risk":"confirm","permissions":["windows.control"],"parameters":{"type":"object","properties":{"window_id":{"type":"string","pattern":"^0x[0-9a-fA-F]{1,16}$","maxLength":18}},"required":["window_id"],"additionalProperties":false}},
+    {"name":"windows.unmaximize","description":"Remove maximização de uma janela.","risk":"confirm","permissions":["windows.control"],"parameters":{"type":"object","properties":{"window_id":{"type":"string","pattern":"^0x[0-9a-fA-F]{1,16}$","maxLength":18}},"required":["window_id"],"additionalProperties":false}},
+    {"name":"windows.close","description":"Solicita o fechamento de uma janela; pode perder conteúdo não salvo.","risk":"pin","permissions":["windows.control"],"parameters":{"type":"object","properties":{"window_id":{"type":"string","pattern":"^0x[0-9a-fA-F]{1,16}$","maxLength":18}},"required":["window_id"],"additionalProperties":false}},
+    {"name":"windows.move_resize","description":"Reposiciona e redimensiona uma janela em coordenadas da área de trabalho.","risk":"confirm","permissions":["windows.control"],"parameters":{"type":"object","properties":{"window_id":{"type":"string","pattern":"^0x[0-9a-fA-F]{1,16}$","maxLength":18},"x":{"type":"integer","minimum":0,"maximum":8192},"y":{"type":"integer","minimum":0,"maximum":8192},"width":{"type":"integer","minimum":100,"maximum":7680},"height":{"type":"integer","minimum":100,"maximum":4320}},"required":["window_id","x","y","width","height"],"additionalProperties":false}}
+  ]
+}

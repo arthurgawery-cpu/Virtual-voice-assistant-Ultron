@@ -1,35 +1,18 @@
 {
   "schema_version": 1,
   "id": "browser",
-  "name": "Browser Search",
-  "version": "1.0.0",
-  "description": "Pesquisa na web usando o navegador padrão. Exige confirmação porque abre páginas externas.",
+  "name": "Browser Control",
+  "version": "2.0.0",
+  "description": "Pesquisa web e controle de abas Chromium por depuração remota local (CDP).",
   "entrypoint": "plugin.py",
-  "permissions": [
-    "browser.search"
-  ],
+  "permissions": ["browser.search", "browser.tabs"],
   "commands": [
-    {
-      "name": "browser.search",
-      "description": "Abre uma pesquisa web no navegador padrão usando a consulta fornecida.",
-      "risk": "confirm",
-      "permissions": [
-        "browser.search"
-      ],
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "query": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 240
-          }
-        },
-        "required": [
-          "query"
-        ],
-        "additionalProperties": false
-      }
-    }
+    {"name":"browser.search","description":"Abre uma pesquisa web no navegador padrão.","risk":"confirm","permissions":["browser.search"],"parameters":{"type":"object","properties":{"query":{"type":"string","minLength":1,"maxLength":240}},"required":["query"],"additionalProperties":false}},
+    {"name":"browser.tabs_list","description":"Lista as abas e seus títulos/URLs no Chromium local conectado por CDP.","risk":"free","permissions":["browser.tabs"],"parameters":{"type":"object","properties":{},"additionalProperties":false}},
+    {"name":"browser.tab_open","description":"Abre uma URL HTTP/HTTPS pública em nova aba Chromium.","risk":"confirm","permissions":["browser.tabs"],"parameters":{"type":"object","properties":{"url":{"type":"string","minLength":8,"maxLength":2048}},"required":["url"],"additionalProperties":false}},
+    {"name":"browser.tab_focus","description":"Traz a aba de índice informado para frente.","risk":"confirm","permissions":["browser.tabs"],"parameters":{"type":"object","properties":{"index":{"type":"integer","minimum":0,"maximum":100}},"required":["index"],"additionalProperties":false}},
+    {"name":"browser.tab_close","description":"Fecha aba pelo índice sem permitir fechar a última aba.","risk":"confirm","permissions":["browser.tabs"],"parameters":{"type":"object","properties":{"index":{"type":"integer","minimum":0,"maximum":100}},"required":["index"],"additionalProperties":false}},
+    {"name":"browser.tab_navigate","description":"Navega a aba selecionada para URL HTTP/HTTPS pública.","risk":"confirm","permissions":["browser.tabs"],"parameters":{"type":"object","properties":{"index":{"type":"integer","minimum":0,"maximum":100},"url":{"type":"string","minLength":8,"maxLength":2048}},"required":["index","url"],"additionalProperties":false}},
+    {"name":"browser.tab_reload","description":"Recarrega a aba selecionada.","risk":"confirm","permissions":["browser.tabs"],"parameters":{"type":"object","properties":{"index":{"type":"integer","minimum":0,"maximum":100}},"required":["index"],"additionalProperties":false}}
   ]
 }

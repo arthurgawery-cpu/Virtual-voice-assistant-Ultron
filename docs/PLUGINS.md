@@ -1,53 +1,63 @@
 # Plugins incluídos
 
-Cada plugin é ativado separadamente após exibir as permissões que solicita. Os módulos Python habilitados executam no processo do assistente, com os privilégios do usuário.
+Todos os plugins começam desativados. Consulte ultron plugins info ID, avalie as permissões e habilite somente os recursos necessários. A ativação exige confirmação e PIN.
 
-| ID | Recursos | Risco |
+| ID | Recursos | Risco / dependências |
 |---|---|---|
-| `system` | Status CPU/RAM/bateria, volume, brilho, bloqueio, suspender, reiniciar/desligar e abrir apps allowlist | free/confirm/PIN |
-| `files` | Listar, pesquisar, ler, criar, editar com backup, copiar, mover, ZIP, extrair com defesa contra path traversal, lixeira e undo | free/confirm/PIN |
-| `productivity` | Notas, tarefas e lembretes SQLite | free/confirm |
-| `browser` | Pesquisa web no navegador padrão após confirmação | confirm |
-| `developer` | Git status/log e execução de pytest em projeto Python local | free/PIN |
-| `template` | Modelo mínimo para plugins personalizados | free |
+| system | CPU, RAM, bateria, volume, brilho, bloqueio, energia e apps permitidos | Confirmação/PIN; pactl, brightnessctl |
+| files | Listagem, busca, leitura, criação, edição com backup, cópia, lixeira, desfazer, ZIP | Confirmação/PIN |
+| productivity | Notas, tarefas e lembretes SQLite | Leitura/criação; confirmação para remoção |
+| browser | Pesquisa e abas Chromium via CDP | Playwright, Chromium dedicado em 127.0.0.1:9222 |
+| windows | Listar, focar, minimizar/restaurar, maximizar, mover/redimensionar e fechar janela | X11/XWayland e wmctrl; fechar exige PIN |
+| input | Posição, movimento, clique, arraste, scroll, texto Unicode e teclas permitidas | PyAutoGUI, xclip; ações confirmadas |
+| documents | DOCX, PDF e XLSX; backup antes de escrita | python-docx, pypdf, openpyxl |
+| music | Biblioteca de áudio, reprodução, volume, fila e playlists | mpv e arquivos locais |
+| automation | Rotinas manuais/agendadas, condições e sequência de etapas | Ações em allowlist; scheduler do serviço |
+| developer | Git status/log e execução local de pytest | PIN para testes, pois código de teste pode executar código arbitrário |
+| template | Estrutura-base para plugin personalizado | Código Python local |
 
 ## Ativar
 
-```bash
+~~~bash
 ultron plugins list
-ultron plugins info system
-ultron plugins enable system
-ultron plugins enable files
-ultron plugins enable productivity
-ultron plugins enable browser
-ultron plugins enable developer
-```
+ultron plugins info documents
+ultron plugins enable documents
+ultron plugins enable windows
+ultron plugins enable input
+ultron plugins enable music
+ultron plugins enable automation
+~~~
 
-A ativação exige confirmação e PIN; os grants são persistidos localmente. Para desativar ou recarregar:
+Desativar/recarregar:
 
-```bash
-ultron plugins disable files
+~~~bash
+ultron plugins disable input
 ultron plugins reload
-```
+~~~
 
-Instalação de plugin próprio começa desativada. Remoção também exige PIN:
+Instalar plugin próprio começa desativado:
 
-```bash
+~~~bash
 ultron plugins install ./meu-plugin
 ultron plugins remove meu_plugin
-```
+~~~
 
-## Permissões de alto risco
+## Browser control
 
-- O plugin `system` exige confirmação para volume/brilho/bloqueio/suspensão; shutdown e restart exigem PIN.
-- O plugin `files` exige confirmação para escrita e compactação; envio à lixeira exige PIN.
-- O plugin `browser` abre uma pesquisa externa e, portanto, exige confirmação e internet.
-- O plugin `developer` exige PIN para executar pytest porque o código de testes do projeto pode executar instruções arbitrárias sob sua conta.
+A instância Chromium deve ser separada e usar um perfil dedicado. O protocolo CDP dá controle sobre páginas e sessões daquele perfil. O Ultron conecta apenas a 127.0.0.1:9222. Nunca exponha essa porta e nunca use perfil com cookies sensíveis. Navegação HTTP/HTTPS para host local/endereço IP não global é bloqueada na validação inicial.
 
-## Criar plugin
+## Documentos
 
-Copie `plugins/template`, altere o ID e atualize o manifesto. Os comandos precisam começar com o ID do plugin. O módulo expõe uma classe `Plugin` com `execute(command, parameters, context)` e retorna um dicionário contendo `ok` e `message`.
+DOCX: leitura, criação, acréscimo e substituição de texto em parágrafos. PDF: extração de texto, rotação, mesclagem e divisão. XLSX: prévia e atualização de valores em células. Escritas fazem backup. Arquivos criptografados, macros e edição avançada do layout não são suportados. Substituição no DOCX pode simplificar o estilo do parágrafo.
 
-## Limite de segurança
+## Entrada
 
-Grants de plugin controlam as ferramentas disponibilizadas ao modelo, mas não formam sandbox. Plugins são código Python executado no mesmo processo com os privilégios do usuário. Não ative código de terceiros que você não revisou. Use VM/contêiner para código não confiável.
+PyAutoGUI mantém o fail-safe ativado: mover o ponteiro para o canto superior esquerdo interrompe a automação. O plugin não oferece execução de comandos de shell; atalhos são whitelist e cada interação é confirmada.
+
+## Rotinas
+
+Cada rotina tem até 12 etapas, gatilho manual/intervalo/horário diário e condições por dia da semana/horário, sem aninhamento de condições. Ações permitidas: notificar, abrir browser/files/code, volume, brilho e criar lembrete. Rotinas são criadas desativadas. A ativação autoriza o scheduler a executar as ações permitidas sem perguntar de novo em cada ciclo; desative-as quando não precisar.
+
+## Segurança
+
+Grants controlam as ferramentas expostas ao modelo, mas não formam sandbox. Plugins Python são carregados no processo do Ultron e executam com os privilégios do usuário. Revise código de terceiros; para código não confiável, use VM/contêiner. Ações de alto risco têm confirmação/PIN, mas a confirmação não substitui o julgamento do usuário.
