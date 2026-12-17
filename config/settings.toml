@@ -34,13 +34,16 @@ noise_reduction = true
 default_policy = "confirm"
 pin_hash = ""
 require_speaker_verification = true
+speaker_model_path = "data/models/speaker-ecapa"
+speaker_profile_path = "data/voice-profile/profile.npz"
+speaker_threshold = 0.65
 emergency_stop_hotkey = "ctrl+shift+esc"
 protected_paths = []
 
 [ai]
 provider = "ollama"
 base_url = "http://127.0.0.1:11434"
-model = ""
+model = "qwen2.5:3b"
 allow_network = false
 
 [paths]

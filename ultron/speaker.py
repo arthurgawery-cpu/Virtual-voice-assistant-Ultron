@@ -63,6 +63,7 @@ class SpeakerVerifier:
         model_dir: str | Path,
         profile_path: str | Path,
         threshold: float = 0.65,
+        require_profile: bool = True,
     ) -> None:
         self.model_dir = Path(model_dir).expanduser().resolve()
         self.profile_path = Path(profile_path).expanduser().resolve()
@@ -89,7 +90,11 @@ class SpeakerVerifier:
             )
         except Exception as exc:
             raise SpeakerVerificationError(f"Não foi possível carregar ECAPA: {exc}") from exc
-        self._centroid = self._load_profile()
+        self._centroid = (
+            self._load_profile()
+            if require_profile
+            else None
+        )
 
     def _load_profile(self) -> np.ndarray:
         if not self.profile_path.is_file():
@@ -155,6 +160,8 @@ class SpeakerVerifier:
 
     def score(self, audio: np.ndarray) -> float:
         vector = self._embed(audio)
+        if self._centroid is None:
+            raise SpeakerVerificationError("O perfil vocal ainda não foi cadastrado.")
         return float(np.dot(self._centroid, vector))
 
     def verify(self, audio: np.ndarray) -> tuple[bool, float]:
@@ -163,3 +170,8 @@ class SpeakerVerifier:
 
     def has_profile(self) -> bool:
         return self.profile_path.is_file()
+
+    def update_threshold(self, threshold: float) -> None:
+        if not 0.0 < threshold <= 1.0:
+            raise ValueError("O limiar precisa estar entre 0 e 1.")
+        self.threshold = threshold

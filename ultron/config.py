@@ -57,6 +57,9 @@ class SecuritySettings:
     default_policy: str
     pin_hash: str
     require_speaker_verification: bool
+    speaker_model_path: str
+    speaker_profile_path: str
+    speaker_threshold: float
     emergency_stop_hotkey: str
     protected_paths: tuple[str, ...]
 
@@ -169,12 +172,10 @@ def _validate(settings: Settings) -> None:
     if not 1 <= voice.whisper_cpu_threads <= 8:
         raise ConfigError("[voice].whisper_cpu_threads deve estar entre 1 e 8.")
 
+    if not 0.0 < settings.security.speaker_threshold <= 1.0:
+        raise ConfigError("[security].speaker_threshold deve estar entre 0 e 1.")
     if settings.security.default_policy not in {"free", "confirm", "pin"}:
         raise ConfigError("[security].default_policy deve ser free, confirm ou pin.")
-    if settings.security.default_policy == "pin" and not settings.security.pin_hash:
-        raise ConfigError(
-            "A política PIN exige [security].pin_hash. Nunca coloque o PIN em texto puro."
-        )
     if settings.ai.provider not in {"ollama", "none"}:
         raise ConfigError("[ai].provider deve ser ollama ou none.")
     if settings.logging.level.upper() not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
@@ -258,6 +259,9 @@ def load_settings(config_path: str | Path | None = None) -> Settings:
             require_speaker_verification=_boolean(
                 security, "require_speaker_verification", "security"
             ),
+            speaker_model_path=_string(security, "speaker_model_path", "security"),
+            speaker_profile_path=_string(security, "speaker_profile_path", "security"),
+            speaker_threshold=_number(security, "speaker_threshold", "security"),
             emergency_stop_hotkey=_string(security, "emergency_stop_hotkey", "security"),
             protected_paths=tuple(protected_paths),
         ),

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "virtual-voice-assistant-ultron"
-version = "0.2.0"
+version = "0.3.0"
 description = "Assistente de voz local em português brasileiro, com automação segura e plugins."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -37,6 +37,26 @@ stt = ["faster-whisper>=1.1.0,<2", "huggingface-hub>=0.28"]
 tts = ["piper-tts>=1.9.2,<2"]
 hotkeys = ["pynput>=1.8.2"]
 wake = ["onnxruntime>=1.19", "scikit-learn>=1.4", "requests>=2", "tqdm>=4"]
+speaker = ["speechbrain>=1.1.2,<2"]
+desktop = ["PySide6>=6.12,<7"]
+automation = ["psutil>=7.2,<8"]
+full = [
+    "numpy>=1.26",
+    "sounddevice>=0.5",
+    "scipy>=1.12",
+    "noisereduce>=3.0.3",
+    "onnxruntime>=1.19",
+    "faster-whisper>=1.1.0,<2",
+    "huggingface-hub>=0.28",
+    "piper-tts>=1.9.2,<2",
+    "pynput>=1.8.2",
+    "scikit-learn>=1.4",
+    "requests>=2",
+    "tqdm>=4",
+    "speechbrain>=1.1.2,<2",
+    "PySide6>=6.12,<7",
+    "psutil>=7.2,<8",
+]
 voice = [
     "numpy>=1.26",
     "sounddevice>=0.5",

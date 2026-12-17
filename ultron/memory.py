@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -28,8 +29,20 @@ class MemoryStore:
     def _now() -> str:
         return datetime.now(timezone.utc).isoformat()
 
+    @contextmanager
+    def _connection(self) -> Any:
+        connection = self._connect()
+        try:
+            yield connection
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+
     def _initialize(self) -> None:
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS preferences (
@@ -81,7 +94,7 @@ class MemoryStore:
 
     def set_preference(self, key: str, value: str) -> None:
         now = self._now()
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute(
                 """
                 INSERT INTO preferences(key, value, updated_at) VALUES (?, ?, ?)
@@ -91,20 +104,20 @@ class MemoryStore:
             )
 
     def get_preferences(self) -> dict[str, str]:
-        with self._connect() as connection:
+        with self._connection() as connection:
             rows = connection.execute(
                 "SELECT key, value FROM preferences ORDER BY key"
             ).fetchall()
         return {str(row["key"]): str(row["value"]) for row in rows}
 
     def delete_preference(self, key: str) -> bool:
-        with self._connect() as connection:
+        with self._connection() as connection:
             cursor = connection.execute("DELETE FROM preferences WHERE key = ?", (key,))
         return cursor.rowcount > 0
 
     def add_note(self, title: str, content: str, tags: list[str] | None = None) -> int:
         now = self._now()
-        with self._connect() as connection:
+        with self._connection() as connection:
             cursor = connection.execute(
                 "INSERT INTO notes(title, content, tags, created_at, updated_at) "
                 "VALUES (?, ?, ?, ?, ?)",
@@ -113,7 +126,7 @@ class MemoryStore:
             return int(cursor.lastrowid)
 
     def list_notes(self, query: str = "") -> list[dict[str, Any]]:
-        with self._connect() as connection:
+        with self._connection() as connection:
             if query:
                 pattern = f"%{query}%"
                 rows = connection.execute(
@@ -127,17 +140,17 @@ class MemoryStore:
         return [dict(row) for row in rows]
 
     def get_note(self, note_id: int) -> dict[str, Any] | None:
-        with self._connect() as connection:
+        with self._connection() as connection:
             row = connection.execute("SELECT * FROM notes WHERE id = ?", (note_id,)).fetchone()
         return dict(row) if row is not None else None
 
     def delete_note(self, note_id: int) -> bool:
-        with self._connect() as connection:
+        with self._connection() as connection:
             cursor = connection.execute("DELETE FROM notes WHERE id = ?", (note_id,))
         return cursor.rowcount > 0
 
     def add_task(self, title: str, due_at: str | None = None) -> int:
-        with self._connect() as connection:
+        with self._connection() as connection:
             cursor = connection.execute(
                 "INSERT INTO tasks(title, due_at, created_at) VALUES (?, ?, ?)",
                 (title, due_at, self._now()),
@@ -149,12 +162,12 @@ class MemoryStore:
         if not include_completed:
             query += " WHERE completed = 0"
         query += " ORDER BY due_at IS NULL, due_at, id"
-        with self._connect() as connection:
+        with self._connection() as connection:
             rows = connection.execute(query).fetchall()
         return [dict(row) for row in rows]
 
     def complete_task(self, task_id: int) -> bool:
-        with self._connect() as connection:
+        with self._connection() as connection:
             cursor = connection.execute(
                 "UPDATE tasks SET completed = 1, completed_at = ? "
                 "WHERE id = ? AND completed = 0",
@@ -163,7 +176,7 @@ class MemoryStore:
         return cursor.rowcount > 0
 
     def add_reminder(self, message: str, remind_at: str) -> int:
-        with self._connect() as connection:
+        with self._connection() as connection:
             cursor = connection.execute(
                 "INSERT INTO reminders(message, remind_at, created_at) VALUES (?, ?, ?)",
                 (message, remind_at, self._now()),
@@ -175,13 +188,13 @@ class MemoryStore:
         if not include_completed:
             query += " WHERE completed = 0"
         query += " ORDER BY remind_at, id"
-        with self._connect() as connection:
+        with self._connection() as connection:
             rows = connection.execute(query).fetchall()
         return [dict(row) for row in rows]
 
     def due_reminders(self, now: str | None = None) -> list[dict[str, Any]]:
         moment = now or self._now()
-        with self._connect() as connection:
+        with self._connection() as connection:
             rows = connection.execute(
                 "SELECT * FROM reminders WHERE completed = 0 AND remind_at <= ? ORDER BY remind_at",
                 (moment,),
@@ -189,7 +202,7 @@ class MemoryStore:
         return [dict(row) for row in rows]
 
     def complete_reminder(self, reminder_id: int) -> bool:
-        with self._connect() as connection:
+        with self._connection() as connection:
             cursor = connection.execute(
                 "UPDATE reminders SET completed = 1, completed_at = ? "
                 "WHERE id = ? AND completed = 0",
@@ -204,7 +217,7 @@ class MemoryStore:
         outcome: str,
         details: dict[str, Any] | None = None,
     ) -> None:
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute(
                 "INSERT INTO action_log(happened_at, action, risk, outcome, details) "
                 "VALUES (?, ?, ?, ?, ?)",
@@ -219,7 +232,7 @@ class MemoryStore:
 
     def list_actions(self, limit: int = 50) -> list[dict[str, Any]]:
         safe_limit = max(1, min(limit, 500))
-        with self._connect() as connection:
+        with self._connection() as connection:
             rows = connection.execute(
                 "SELECT * FROM action_log ORDER BY id DESC LIMIT ?", (safe_limit,)
             ).fetchall()
@@ -232,7 +245,7 @@ class MemoryStore:
         expected_owner: bool | None = None,
     ) -> None:
         expected = None if expected_owner is None else int(expected_owner)
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute(
                 "INSERT INTO speaker_events(happened_at, expected_owner, accepted, score) "
                 "VALUES (?, ?, ?, ?)",
@@ -240,7 +253,7 @@ class MemoryStore:
             )
 
     def speaker_metrics(self) -> dict[str, int]:
-        with self._connect() as connection:
+        with self._connection() as connection:
             rows = connection.execute(
                 """
                 SELECT
