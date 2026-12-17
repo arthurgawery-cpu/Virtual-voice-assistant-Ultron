@@ -88,25 +88,33 @@ class Plugin:
                 if source == destination or source in destination.parents:
                     return {"ok": False, "message": "O ZIP não pode ser criado dentro da própria origem."}
                 destination.parent.mkdir(parents=True, exist_ok=True)
+                temporary = destination.with_name(destination.name + ".ultron-tmp")
+                if temporary.exists():
+                    return {"ok": False, "message": "Existe um arquivo temporário de compactação; revise antes de continuar."}
                 count = 0
-                with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-                    if source.is_file():
-                        archive.write(source, arcname=source.name)
-                        count = 1
-                    else:
-                        for current, folders, names in os.walk(source):
-                            folders[:] = [
-                                name for name in folders
-                                if not (Path(current) / name).is_symlink()
-                            ]
-                            for name in names:
-                                item = Path(current) / name
-                                if item.is_symlink():
-                                    continue
-                                count += 1
-                                if count > 10000:
-                                    raise ValueError("A pasta excede o limite de 10.000 arquivos.")
-                                archive.write(item, arcname=item.relative_to(source.parent))
+                try:
+                    with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                        if source.is_file():
+                            archive.write(source, arcname=source.name)
+                            count = 1
+                        else:
+                            for current, folders, names in os.walk(source):
+                                folders[:] = [
+                                    name for name in folders
+                                    if not (Path(current) / name).is_symlink()
+                                ]
+                                for name in names:
+                                    item = Path(current) / name
+                                    if item.is_symlink():
+                                        continue
+                                    count += 1
+                                    if count > 10000:
+                                        raise ValueError("A pasta excede o limite de 10.000 arquivos.")
+                                    archive.write(item, arcname=item.relative_to(source.parent))
+                    os.replace(temporary, destination)
+                except Exception:
+                    temporary.unlink(missing_ok=True)
+                    raise
                 return {"ok": True, "message": f"Arquivo compactado em {destination} ({count} item(ns))."}
 
             if command == "files.unarchive":
