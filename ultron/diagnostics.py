@@ -132,7 +132,11 @@ def _check_microphone(settings: Settings) -> DiagnosticResult:
 
 def _check_ollama(settings: Settings) -> DiagnosticResult:
     if settings.ai.provider == "none":
-        return DiagnosticResult("Ollama", "info", "Integração de IA local desativada na configuração.")
+        return DiagnosticResult(
+            "Ollama",
+            "info",
+            "Integração de IA local desativada na configuração.",
+        )
 
     if not _loopback_url(settings.ai.base_url):
         return DiagnosticResult(
@@ -204,14 +208,24 @@ def run_diagnostics(settings: Settings) -> list[DiagnosticResult]:
             usage = os.statvfs(settings.project_root)
             free = usage.f_bavail * usage.f_frsize
             results.append(
-                DiagnosticResult("Armazenamento", "ok", f"{_format_bytes(free)} livres no volume do projeto.")
+                DiagnosticResult(
+                    "Armazenamento",
+                    "ok",
+                    f"{_format_bytes(free)} livres no volume do projeto.",
+                )
             )
         else:
             results.append(
-                DiagnosticResult("Armazenamento", "info", "Consulta detalhada não disponível nesta plataforma.")
+                DiagnosticResult(
+                    "Armazenamento",
+                    "info",
+                    "Consulta detalhada não disponível nesta plataforma.",
+                )
             )
     except OSError as exc:
-        results.append(DiagnosticResult("Armazenamento", "warning", f"Consulta indisponível: {exc}"))
+        results.append(
+            DiagnosticResult("Armazenamento", "warning", f"Consulta indisponível: {exc}")
+        )
 
     results.append(_check_microphone(settings))
     results.append(_check_ollama(settings))
@@ -230,7 +244,9 @@ def run_diagnostics(settings: Settings) -> list[DiagnosticResult]:
             "A instalação e validação dos modelos será feita nas etapas de voz e IA.",
         )
     )
-    results.append(DiagnosticResult("Ultron", "ok", f"Versão {__version__}; diagnóstico concluído."))
+    results.append(
+        DiagnosticResult("Ultron", "ok", f"Versão {__version__}; diagnóstico concluído.")
+    )
     return results
 
 
