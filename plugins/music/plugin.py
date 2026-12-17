@@ -117,14 +117,12 @@ class MusicEngine:
 
         if command == "music.status":
             self._mpv()
-            properties = {
-                "title": self._send(["get_property", "media-title"]),
-                "path": self._send(["get_property", "path"]),
-                "time_pos": self._send(["get_property", "time-pos"]),
-                "duration": self._send(["get_property", "duration"]),
-                "paused": self._send(["get_property", "pause"]),
-                "volume": self._send(["get_property", "volume"]),
-            }
+            properties: dict[str, Any] = {}
+            for name in ("media-title", "path", "time-pos", "duration", "pause", "volume"):
+                try:
+                    properties[name.replace("-", "_")] = self._send(["get_property", name])
+                except RuntimeError:
+                    properties[name.replace("-", "_")] = None
             return {"ok": True, "message": "Estado atual do player.", "player": properties}
         if command == "music.scan":
             folder = Path(str(parameters.get("folder") or (Path.home() / "Music"))).expanduser()

@@ -12,7 +12,7 @@ python -m playwright install chromium
 
 Windows: scripts/install-full-windows.ps1; alguns plugins são específicos do Linux/X11.
 
-## Ollama local
+## IA local e modelos de voz
 
 O instalador prepara Ollama, inicia o serviço local, baixa o modelo Qwen 2.5 3B por padrão e seleciona o modelo no Ultron:
 
@@ -20,7 +20,7 @@ O instalador prepara Ollama, inicia o serviço local, baixa o modelo Qwen 2.5 3B
 ./scripts/setup-ollama-linux.sh
 ~~~
 
-Passe outro nome de modelo como primeiro argumento ou defina `ULTRON_OLLAMA_MODEL`. O modelo escolhido é executado localmente após o download. Para preparar os modelos de voz:
+Passe outro nome de modelo como primeiro argumento ou defina `ULTRON_OLLAMA_MODEL`. O modelo escolhido é executado localmente após o download. O serviço permanece restrito a loopback; o download inicial requer internet. Para preparar os modelos de voz:
 
 ~~~bash
 ./scripts/setup-local-models.sh
@@ -29,7 +29,7 @@ ultron voice enroll
 ultron voice calibrate
 ~~~
 
-A calibração solicita amostras de voz do proprietário e de outra pessoa. O limiar estimado deve ser testado novamente em condições reais. Não é proteção anti-spoofing certificada.
+A calibração solicita amostras do proprietário e de outra pessoa. O limiar estimado deve ser validado novamente em condições reais. A biometria não possui certificação anti-spoofing.
 
 ## Palavra de ativação em português
 
@@ -53,10 +53,6 @@ wake_model_path = "data/models/wakeword/ultron.onnx"
 ~~~
 
 A validação é uma amostra pequena e local; ajuste quantidade de falas, ruído e limiar se houver falsos positivos/negativos.
-
-## Ollama local
-
-O script `./scripts/setup-ollama-linux.sh` automatiza a instalação oficial, o início do serviço local, o download do modelo e sua seleção. O modelo pode ser trocado passando outro identificador como argumento. O cliente do Ultron conversa apenas com o serviço em loopback; o download exige internet.
 
 ## Ativação dos plugins
 

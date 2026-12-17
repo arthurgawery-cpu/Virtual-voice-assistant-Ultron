@@ -234,7 +234,10 @@ class Plugin:
                 sheet_name = str(parameters["sheet"])
                 if sheet_name not in workbook.sheetnames:
                     raise ValueError(f"Planilha não encontrada: {sheet_name}")
-                min_col, min_row, max_col, max_row = range_boundaries(str(parameters["cell_range"]))
+                bounds = range_boundaries(str(parameters["cell_range"]))
+                if any(value is None for value in bounds):
+                    raise ValueError("Intervalo de células inválido; use, por exemplo, A1:D20.")
+                min_col, min_row, max_col, max_row = bounds
                 if min_row < 1 or min_col < 1 or max_row < min_row or max_col < min_col:
                     raise ValueError("Intervalo de células inválido.")
                 if (max_row - min_row + 1) * (max_col - min_col + 1) > 5000:

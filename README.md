@@ -2,7 +2,7 @@
 
 Assistente pessoal em português brasileiro com voz local, IA via Ollama, biometria vocal, ferramentas de produtividade e automação de desktop.
 
-**Versão:** 0.4.0 | **Python:** 3.12+ | **Licença:** GPL-3.0-or-later  
+**Versão:** 0.5.0 | **Python:** 3.12+ | **Licença:** GPL-3.0-or-later  
 **Plataforma principal:** Linux Mint / Ubuntu.
 
 O projeto é local-first: modelos de voz, memória, documentos, playlists, rotinas e credenciais ficam no computador. Não há API paga nem backend obrigatório. Downloads de modelos e instalação de dependências usam a internet quando solicitados.
@@ -39,7 +39,7 @@ ultron ai status
 ultron ask "Resuma as ferramentas disponíveis"
 ~~~
 
-A conversa e a inferência são locais; o comando ai pull baixa o modelo pela internet.
+Depois do download, a conversa e a inferência são locais; o primeiro download do modelo exige internet.
 
 ## Palavra de ativação “Ultron”
 
