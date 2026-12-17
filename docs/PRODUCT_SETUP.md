@@ -102,7 +102,12 @@ Use o perfil dedicado, não um perfil que contenha sessões de banco, trabalho o
 - input: PyAutoGUI, X11/Wayland conforme permissões do compositor; ações exigem confirmação.
 - input.type_text: usa clipboard para texto Unicode; no Linux, instale xclip.
 
-## Música
+## Edição de documentos
+
+O plugin documents também pode formatar parágrafos e orientação/margens DOCX, inserir tabelas, aplicar estilo a intervalos XLSX, criar planilhas, ler/editar metadados PDF, reordenar páginas e inserir texto sobre uma página ou em todas elas. O carimbo PDF é uma camada gráfica sobre o conteúdo, não altera os caracteres originais da página. Os arquivos recebem backup antes da gravação e as atualizações são publicadas por substituição atômica.
+
+Exemplos de ferramentas disponíveis: `documents.docx_format`, `documents.docx_table`, `documents.docx_page_setup`, `documents.xlsx_style`, `documents.xlsx_add_sheet`, `documents.pdf_metadata`, `documents.pdf_set_metadata`, `documents.pdf_reorder` e `documents.pdf_stamp`.
+
 
 ~~~bash
 sudo apt install mpv

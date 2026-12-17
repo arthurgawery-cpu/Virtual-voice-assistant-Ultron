@@ -5,17 +5,658 @@
   "version": "1.0.0",
   "description": "Leitura e edição local de DOCX, PDF e XLSX com backup automático.",
   "entrypoint": "plugin.py",
-  "permissions": ["documents.read", "documents.write", "documents.pdf"],
+  "permissions": [
+    "documents.read",
+    "documents.write",
+    "documents.pdf"
+  ],
   "commands": [
-    {"name":"documents.inspect","description":"Inspeciona texto e estrutura de um DOCX, PDF ou XLSX local.","risk":"free","permissions":["documents.read"],"parameters":{"type":"object","properties":{"path":{"type":"string","minLength":1,"maxLength":1024}},"required":["path"],"additionalProperties":false}},
-    {"name":"documents.docx_create","description":"Cria ou substitui um documento DOCX com título e conteúdo.","risk":"confirm","permissions":["documents.write"],"parameters":{"type":"object","properties":{"path":{"type":"string","minLength":1,"maxLength":1024},"title":{"type":"string","minLength":1,"maxLength":200},"content":{"type":"string","maxLength":50000}},"required":["path","title","content"],"additionalProperties":false}},
-    {"name":"documents.docx_append","description":"Acrescenta conteúdo ao final de um DOCX existente.","risk":"confirm","permissions":["documents.write"],"parameters":{"type":"object","properties":{"path":{"type":"string","minLength":1,"maxLength":1024},"content":{"type":"string","minLength":1,"maxLength":20000}},"required":["path","content"],"additionalProperties":false}},
-    {"name":"documents.docx_replace","description":"Substitui texto em parágrafos de um DOCX existente.","risk":"confirm","permissions":["documents.write"],"parameters":{"type":"object","properties":{"path":{"type":"string","minLength":1,"maxLength":1024},"find":{"type":"string","minLength":1,"maxLength":500},"replace":{"type":"string","maxLength":5000}},"required":["path","find","replace"],"additionalProperties":false}},
-    {"name":"documents.xlsx_read","description":"Lê uma prévia de uma planilha XLSX e retorna valores por célula.","risk":"free","permissions":["documents.read"],"parameters":{"type":"object","properties":{"path":{"type":"string","minLength":1,"maxLength":1024},"sheet":{"type":"string","maxLength":120}},"required":["path"],"additionalProperties":false}},
-    {"name":"documents.xlsx_update","description":"Atualiza uma matriz de células XLSX a partir de JSON, preservando backup.","risk":"confirm","permissions":["documents.write"],"parameters":{"type":"object","properties":{"path":{"type":"string","minLength":1,"maxLength":1024},"sheet":{"type":"string","minLength":1,"maxLength":120},"start_cell":{"type":"string","pattern":"^[A-Z]{1,3}[1-9][0-9]{0,6}$","maxLength":10},"values_json":{"type":"string","minLength":2,"maxLength":20000}},"required":["path","sheet","start_cell","values_json"],"additionalProperties":false}},
-    {"name":"documents.pdf_text","description":"Extrai texto das primeiras 40 páginas de um PDF.","risk":"free","permissions":["documents.read"],"parameters":{"type":"object","properties":{"path":{"type":"string","minLength":1,"maxLength":1024}},"required":["path"],"additionalProperties":false}},
-    {"name":"documents.pdf_rotate","description":"Gira uma página PDF em 90, 180 ou 270 graus; page=0 gira todas.","risk":"confirm","permissions":["documents.pdf"],"parameters":{"type":"object","properties":{"path":{"type":"string","minLength":1,"maxLength":1024},"page":{"type":"integer","minimum":0,"maximum":10000},"degrees":{"type":"integer","enum":[90,180,270]}},"required":["path","page","degrees"],"additionalProperties":false}},
-    {"name":"documents.pdf_merge","description":"Mescla até 20 PDFs locais em um novo PDF.","risk":"confirm","permissions":["documents.pdf"],"parameters":{"type":"object","properties":{"files_json":{"type":"string","minLength":2,"maxLength":12000},"destination":{"type":"string","minLength":1,"maxLength":1024}},"required":["files_json","destination"],"additionalProperties":false}},
-    {"name":"documents.pdf_split","description":"Separa um PDF em arquivos individuais por página.","risk":"confirm","permissions":["documents.pdf"],"parameters":{"type":"object","properties":{"path":{"type":"string","minLength":1,"maxLength":1024},"destination_dir":{"type":"string","minLength":1,"maxLength":1024}},"required":["path","destination_dir"],"additionalProperties":false}}
+    {
+      "name": "documents.inspect",
+      "description": "Inspeciona texto e estrutura de um DOCX, PDF ou XLSX local.",
+      "risk": "free",
+      "permissions": [
+        "documents.read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "documents.docx_create",
+      "description": "Cria ou substitui um documento DOCX com título e conteúdo.",
+      "risk": "confirm",
+      "permissions": [
+        "documents.write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 50000
+          }
+        },
+        "required": [
+          "path",
+          "title",
+          "content"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "documents.docx_append",
+      "description": "Acrescenta conteúdo ao final de um DOCX existente.",
+      "risk": "confirm",
+      "permissions": [
+        "documents.write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000
+          }
+        },
+        "required": [
+          "path",
+          "content"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "documents.docx_replace",
+      "description": "Substitui texto em parágrafos de um DOCX existente.",
+      "risk": "confirm",
+      "permissions": [
+        "documents.write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "find": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "replace": {
+            "type": "string",
+            "maxLength": 5000
+          }
+        },
+        "required": [
+          "path",
+          "find",
+          "replace"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "documents.xlsx_read",
+      "description": "Lê uma prévia de uma planilha XLSX e retorna valores por célula.",
+      "risk": "free",
+      "permissions": [
+        "documents.read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "sheet": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "documents.xlsx_update",
+      "description": "Atualiza uma matriz de células XLSX a partir de JSON, preservando backup.",
+      "risk": "confirm",
+      "permissions": [
+        "documents.write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "sheet": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "start_cell": {
+            "type": "string",
+            "pattern": "^[A-Z]{1,3}[1-9][0-9]{0,6}$",
+            "maxLength": 10
+          },
+          "values_json": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 20000
+          }
+        },
+        "required": [
+          "path",
+          "sheet",
+          "start_cell",
+          "values_json"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "documents.pdf_text",
+      "description": "Extrai texto das primeiras 40 páginas de um PDF.",
+      "risk": "free",
+      "permissions": [
+        "documents.read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "documents.pdf_rotate",
+      "description": "Gira uma página PDF em 90, 180 ou 270 graus; page=0 gira todas.",
+      "risk": "confirm",
+      "permissions": [
+        "documents.pdf"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "degrees": {
+            "type": "integer",
+            "enum": [
+              90,
+              180,
+              270
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "page",
+          "degrees"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "documents.pdf_merge",
+      "description": "Mescla até 20 PDFs locais em um novo PDF.",
+      "risk": "confirm",
+      "permissions": [
+        "documents.pdf"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "files_json": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 12000
+          },
+          "destination": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "files_json",
+          "destination"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "documents.pdf_split",
+      "description": "Separa um PDF em arquivos individuais por página.",
+      "risk": "confirm",
+      "permissions": [
+        "documents.pdf"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "destination_dir": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "path",
+          "destination_dir"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "documents.docx_table",
+      "description": "Insere uma tabela formatada em um DOCX com cabeçalhos e linhas JSON.",
+      "risk": "confirm",
+      "permissions": [
+        "documents.write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "headers_json": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 3000
+          },
+          "rows_json": {
+            "type": "string",
+            "maxLength": 20000
+          }
+        },
+        "required": [
+          "path",
+          "headers_json",
+          "rows_json"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "documents.docx_format",
+      "description": "Formata estilo, alinhamento, negrito, itálico e tamanho de um parágrafo DOCX.",
+      "risk": "confirm",
+      "permissions": [
+        "documents.write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "paragraph_index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "Normal",
+              "Title",
+              "Subtitle",
+              "Heading 1",
+              "Heading 2",
+              "Heading 3",
+              "Quote",
+              "Intense Quote",
+              "List Bullet",
+              "List Number"
+            ]
+          },
+          "alignment": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right",
+              "justify"
+            ]
+          },
+          "bold": {
+            "type": "boolean"
+          },
+          "italic": {
+            "type": "boolean"
+          },
+          "font_size": {
+            "type": "integer",
+            "minimum": 8,
+            "maximum": 48
+          }
+        },
+        "required": [
+          "path",
+          "paragraph_index"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "documents.docx_page_setup",
+      "description": "Define orientação retrato/paisagem e margens do documento Word.",
+      "risk": "confirm",
+      "permissions": [
+        "documents.write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "portrait",
+              "landscape"
+            ]
+          },
+          "margin_cm": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 5
+          }
+        },
+        "required": [
+          "path",
+          "orientation"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "documents.xlsx_style",
+      "description": "Aplica negrito, itálico, cor, preenchimento, alinhamento e formato numérico a um intervalo XLSX.",
+      "risk": "confirm",
+      "permissions": [
+        "documents.write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "sheet": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "cell_range": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 30
+          },
+          "bold": {
+            "type": "boolean"
+          },
+          "italic": {
+            "type": "boolean"
+          },
+          "font_color": {
+            "type": "string",
+            "maxLength": 6
+          },
+          "fill_color": {
+            "type": "string",
+            "maxLength": 6
+          },
+          "horizontal": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right",
+              "justify"
+            ]
+          },
+          "number_format": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "path",
+          "sheet",
+          "cell_range"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "documents.xlsx_add_sheet",
+      "description": "Adiciona uma planilha a um arquivo XLSX existente.",
+      "risk": "confirm",
+      "permissions": [
+        "documents.write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 31
+          }
+        },
+        "required": [
+          "path",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "documents.pdf_metadata",
+      "description": "Lê metadados de um PDF local.",
+      "risk": "free",
+      "permissions": [
+        "documents.read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "documents.pdf_set_metadata",
+      "description": "Atualiza metadados básicos de um PDF e salva backup.",
+      "risk": "confirm",
+      "permissions": [
+        "documents.pdf"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "metadata_json": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "path",
+          "metadata_json"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "documents.pdf_reorder",
+      "description": "Reordena todas as páginas de um PDF sem perder páginas ou duplicá-las.",
+      "risk": "confirm",
+      "permissions": [
+        "documents.pdf"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "pages_json": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 12000
+          }
+        },
+        "required": [
+          "path",
+          "pages_json"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "documents.pdf_stamp",
+      "description": "Insere texto em uma página ou em todas as páginas do PDF; page=0 aplica em todas.",
+      "risk": "confirm",
+      "permissions": [
+        "documents.pdf"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20000
+          },
+          "y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20000
+          },
+          "font_size": {
+            "type": "integer",
+            "minimum": 6,
+            "maximum": 72
+          }
+        },
+        "required": [
+          "path",
+          "text",
+          "page",
+          "x",
+          "y",
+          "font_size"
+        ],
+        "additionalProperties": false
+      }
+    }
   ]
 }
