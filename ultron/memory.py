@@ -113,7 +113,7 @@ class MemoryStore:
     def delete_preference(self, key: str) -> bool:
         with self._connection() as connection:
             cursor = connection.execute("DELETE FROM preferences WHERE key = ?", (key,))
-        return cursor.rowcount > 0
+        return int(cursor.rowcount or 0) > 0
 
     def add_note(self, title: str, content: str, tags: list[str] | None = None) -> int:
         now = self._now()
@@ -147,7 +147,7 @@ class MemoryStore:
     def delete_note(self, note_id: int) -> bool:
         with self._connection() as connection:
             cursor = connection.execute("DELETE FROM notes WHERE id = ?", (note_id,))
-        return cursor.rowcount > 0
+        return int(cursor.rowcount or 0) > 0
 
     def add_task(self, title: str, due_at: str | None = None) -> int:
         with self._connection() as connection:
@@ -173,7 +173,7 @@ class MemoryStore:
                 "WHERE id = ? AND completed = 0",
                 (self._now(), task_id),
             )
-        return cursor.rowcount > 0
+        return int(cursor.rowcount or 0) > 0
 
     def add_reminder(self, message: str, remind_at: str) -> int:
         with self._connection() as connection:
@@ -222,7 +222,7 @@ class MemoryStore:
                 "WHERE id = ? AND completed = 0",
                 (self._now(), reminder_id),
             )
-        return cursor.rowcount > 0
+        return int(cursor.rowcount or 0) > 0
 
     def record_action(
         self,

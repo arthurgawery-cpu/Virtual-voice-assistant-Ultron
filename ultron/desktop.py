@@ -62,7 +62,7 @@ def run_desktop(settings: Settings) -> int:
         """
     )
 
-    class PluginDialog(QDialog):
+    class PluginDialog(QDialog):  # type: ignore[misc]
         def __init__(self, parent: QWidget) -> None:
             super().__init__(parent)
             self.setWindowTitle("Gerenciador de plugins")
@@ -113,7 +113,7 @@ def run_desktop(settings: Settings) -> int:
                 self.manager.enable(plugin_id)
             self.refresh()
 
-    class UltronWindow(QMainWindow):
+    class UltronWindow(QMainWindow):  # type: ignore[misc]
         def __init__(self) -> None:
             super().__init__()
             self.setWindowTitle("Ultron — Assistente local")
@@ -346,7 +346,7 @@ def run_desktop(settings: Settings) -> int:
 
     window = UltronWindow()
     window.show()
-    return app.exec()
+    return int(app.exec())
 
 
 def _plugin_manager(settings: Settings) -> Any:

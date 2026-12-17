@@ -313,7 +313,12 @@ def _ai_command(args:argparse.Namespace,settings:Settings)->int:
             raise ValueError("Identificador de modelo inválido.")
         content=settings.config_path.read_text(encoding="utf-8")
         pattern=r"(?ms)(\[ai\].*?^model\s*=\s*)\"[^\"]*\""
-        updated,count=re.subn(pattern,lambda match:match.group(1)+f'"{model}"',content,count=1)
+        updated, count = re.subn(
+            pattern,
+            lambda match: str(match.group(1)) + f'"{model}"',
+            content,
+            count=1,
+        )
         if count!=1:
             raise RuntimeError("Não localizei [ai].model no TOML.")
         settings.config_path.write_text(updated,encoding="utf-8")
