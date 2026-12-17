@@ -138,10 +138,10 @@ def _boolean(section: dict[str, Any], key: str, section_name: str) -> bool:
 
 def _validate(settings: Settings) -> None:
     audio = settings.audio
-    if not 8000 <= audio.sample_rate <= 96000:
-        raise ConfigError("[audio].sample_rate deve estar entre 8000 e 96000 Hz.")
-    if not 1 <= audio.channels <= 2:
-        raise ConfigError("[audio].channels deve ser 1 ou 2.")
+    if audio.sample_rate != 16000:
+        raise ConfigError("[audio].sample_rate deve ser 16000 Hz no pipeline de voz.")
+    if audio.channels != 1:
+        raise ConfigError("[audio].channels deve ser 1 no pipeline mono.")
     for key, value in (
         ("wake_threshold", audio.wake_threshold),
         ("vad_threshold", audio.vad_threshold),
