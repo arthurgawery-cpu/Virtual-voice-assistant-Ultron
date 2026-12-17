@@ -20,3 +20,14 @@ def test_memory_features_persist(tmp_path: Path) -> None:
     store.record_speaker_event(0.2, False, True)
     assert store.speaker_metrics()["false_accepts"] == 1
     assert store.speaker_metrics()["false_rejects"] == 1
+
+
+def test_reminders_compare_instants_across_timezones(tmp_path: Path) -> None:
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    reminder_id = store.add_reminder(
+        "Pausa",
+        "2026-12-17T11:00:00-03:00",
+    )
+    assert store.due_reminders("2026-12-17T13:59:59+00:00") == []
+    due = store.due_reminders("2026-12-17T14:00:00+00:00")
+    assert due[0]["id"] == reminder_id

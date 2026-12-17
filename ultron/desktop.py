@@ -32,7 +32,7 @@ def run_desktop(settings: Settings) -> int:
         )
     except ImportError as exc:
         raise RuntimeError(
-            "PySide6 não está instalado. Use 'python -m pip install -e ".[desktop]"'."
+            "PySide6 não está instalado. Use: python -m pip install -e .[desktop]."
         ) from exc
 
     app = QApplication.instance() or QApplication(sys.argv)

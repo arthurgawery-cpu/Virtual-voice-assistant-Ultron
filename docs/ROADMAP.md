@@ -23,45 +23,45 @@ Cada etapa precisa ter implementação, testes, instruções de instalação e c
 - Downloads explícitos de modelos fora do Git e testes automatizados.
 - Latência, microfone e estabilidade no equipamento de destino ainda dependem de validação local.
 
-## Etapa 3 — Perfil de voz e autenticação do locutor
+## Etapa 3 — Perfil de voz e autenticação do locutor (implementada; calibração no hardware pendente)
 
-- Cadastro guiado de amostras e instruções de privacidade.
-- Verificação de locutor em cada comando e em cada turno da conversa.
-- Limiar configurável, teste e recadastro.
-- Métricas de falsa aceitação e falsa rejeição.
-- Armazenamento exclusivo em `data/voice-profile`, ignorado pelo Git.
+- Cadastro guiado de cinco frases e instruções de privacidade.
+- SpeechBrain ECAPA com embeddings locais, sem gravar amostras brutas.
+- Verificação em cada turno e nas confirmações faladas.
+- Limiar configurável, teste, recadastro e métricas de amostras rotuladas.
+- Armazenamento em `data/voice-profile`, ignorado pelo Git.
 
-## Etapa 4 — Núcleo de intenção e IA local
+## Etapa 4 — Núcleo de intenção e IA local (implementada; Ollama/modelo pendentes de configuração local)
 
-- Roteador de comandos determinísticos antes do LLM.
-- Integração local com Ollama, sem modelos de nuvem por padrão.
-- Classificação de intenção, parâmetros e confirmação de ambiguidades.
-- Execução composta com resultado por etapa e rollback quando aplicável.
-- Respostas vinculadas ao resultado real das ferramentas.
+- Roteador determinístico e calculadora com AST restrito.
+- Cliente local Ollama em loopback com tool calling.
+- Ferramentas de plugins com schemas, permissões e risco.
+- Confirmação para ações ambíguas/sensíveis.
+- Respostas vinculadas ao resultado real da ferramenta.
 
-## Etapa 5 — Segurança e automações do sistema
+## Etapa 5 — Segurança e automações do sistema (base implementada)
 
-- Políticas livre, confirmação por voz e PIN digitado.
-- Bloqueio de diretórios protegidos, cópia antes da edição e lixeira.
-- Atalho de emergência, auditoria e comando de desfazer.
-- Plugins para sistema, janelas, arquivos, navegador e produtividade.
-- Separação entre conteúdo externo e instruções autorizadas.
+- Políticas livre, confirmação falada e PIN digitado com scrypt.
+- Proteção de caminhos, backup antes da edição, lixeira e undo.
+- Atalho de emergência, auditoria e bloqueio de ações sem TTY para PIN.
+- Plugins para sistema, arquivos e produtividade; ferramentas em allowlist.
+- Conteúdo de arquivos tratado como dado não confiável.
 
-## Etapa 6 — Plugins e memória
+## Etapa 6 — Plugins e memória (implementada)
 
-- Manifestos versionados, permissões e classificação de risco.
-- Instalação desativada por padrão, ativação, desativação e recarga.
-- Isolamento de falhas e validação de parâmetros.
-- SQLite para preferências, histórico, notas e tarefas.
-- Comandos para consultar, editar e excluir memórias.
+- Manifestos, permissões, risco e schemas validados.
+- Instalação desativada por padrão, enable/disable/reload/remove.
+- Erros de plugin isolados no processo principal.
+- SQLite para preferências, notas, tarefas, lembretes e auditoria.
+- Métricas de biometria e comandos de gestão.
 
-## Etapa 7 — Interface e distribuição
+## Etapa 7 — Interface e distribuição (base implementada)
 
-- Interface desktop escura com estados de escuta e fala.
-- Bandeja, histórico, configurações, plugins e mute físico/lógico.
-- Inicialização opcional com o sistema.
-- Pacotes, instaladores e diagnóstico multiplataforma.
-- Testes de integração, acessibilidade, documentação e release.
+- Interface PySide6 escura com histórico e controles de áudio.
+- Bandeja, gerenciador de plugins e acesso à configuração.
+- Autostart Linux opcional.
+- Instaladores e documentação para Linux/Windows.
+- CI executa testes, lint e tipagem. Validação física continua necessária.
 
 ## Critério de conclusão
 
