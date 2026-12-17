@@ -75,7 +75,7 @@ def _parser() -> argparse.ArgumentParser:
     info=pc.add_parser("info"); info.add_argument("plugin_id")
     enable=pc.add_parser("enable"); enable.add_argument("plugin_id")
     disable=pc.add_parser("disable"); disable.add_argument("plugin_id")
-    reload_cmd=pc.add_parser("reload")
+    pc.add_parser("reload")
     install=pc.add_parser("install"); install.add_argument("source")
     remove=pc.add_parser("remove"); remove.add_argument("plugin_id")
 
@@ -116,7 +116,7 @@ def _parser() -> argparse.ArgumentParser:
     timer.add_argument("duration",help="Exemplos: 30s, 5m, 1h")
     timer.add_argument("--label",default="Temporizador")
 
-    desktop=commands.add_parser("desktop",help="Abre a interface gráfica.")
+    commands.add_parser("desktop",help="Abre a interface gráfica.")
     autostart=commands.add_parser("autostart",help="Configura início junto ao sistema.")
     at=autostart.add_subparsers(dest="autostart_command",required=True)
     at.add_parser("enable"); at.add_parser("disable"); at.add_parser("status")
