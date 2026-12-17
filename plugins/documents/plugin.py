@@ -164,7 +164,8 @@ class Plugin:
             for section in document.sections:
                 if orientation == "landscape":
                     section.orientation = WD_ORIENT.LANDSCAPE
-                    section.page_width, section.page_height = section.page_height, section.page_width
+                    if section.page_width < section.page_height:
+                        section.page_width, section.page_height = section.page_height, section.page_width
                 elif orientation == "portrait":
                     section.orientation = WD_ORIENT.PORTRAIT
                     if section.page_width > section.page_height:
@@ -257,10 +258,10 @@ class Plugin:
                         if "italic" in parameters:
                             font.italic = bool(parameters["italic"])
                         if font_color:
-                            font.color = str(font_color).upper()
+                            font.color = "FF" + str(font_color).upper()
                         cell.font = font
                         if fill_color:
-                            cell.fill = PatternFill(fill_type="solid", fgColor=str(fill_color).upper())
+                            cell.fill = PatternFill(fill_type="solid", fgColor="FF" + str(fill_color).upper())
                         if horizontal:
                             alignment = copy(cell.alignment)
                             alignment.horizontal = str(horizontal)
