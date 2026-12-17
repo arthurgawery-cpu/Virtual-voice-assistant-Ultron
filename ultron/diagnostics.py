@@ -15,7 +15,6 @@ from urllib.parse import urlparse
 
 from ultron import __version__
 from ultron.config import Settings
-from ultron.paths import get_runtime_paths
 
 Status = Literal["ok", "warning", "info", "error"]
 
@@ -230,7 +229,6 @@ def run_diagnostics(settings: Settings) -> list[DiagnosticResult]:
     results.append(_check_microphone(settings))
     results.append(_check_ollama(settings))
 
-    paths = get_runtime_paths(settings)
     configured_models = (
         ("Silero VAD", settings.voice.vad_model_path),
         ("Whisper STT", settings.voice.whisper_model_path + "/model.bin"),
@@ -250,7 +248,10 @@ def run_diagnostics(settings: Settings) -> list[DiagnosticResult]:
                 (
                     f"Encontrado em {model_path}."
                     if model_path.is_file()
-                    else f"Ausente em {model_path}; baixe com o comando correspondente em 'ultron models'."
+                    else (
+                        f"Ausente em {model_path}; baixe com "
+                        "o comando correspondente em 'ultron models'."
+                    )
                 ),
             )
         )
@@ -266,7 +267,10 @@ def run_diagnostics(settings: Settings) -> list[DiagnosticResult]:
                 (
                     f"Classificador encontrado em {wake_path}."
                     if wake_path.is_file()
-                    else f"Classificador não encontrado em {wake_path}; o atalho continuará disponível."
+                    else (
+                        f"Classificador não encontrado em {wake_path}; "
+                        "o atalho continuará disponível."
+                    )
                 ),
             )
         )

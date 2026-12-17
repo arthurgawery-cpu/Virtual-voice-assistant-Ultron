@@ -203,8 +203,10 @@ def prepare_wakeword_assets(settings: Settings) -> str:
     }
     for filename, (url, expected_size) in assets.items():
         destination = target / filename
-        if destination.is_file() and destination.stat().st_size > 1_000:
-            continue
+        if destination.is_file():
+            if destination.stat().st_size == expected_size:
+                continue
+            destination.unlink()
         downloaded = _download_verified(
             url,
             destination,
