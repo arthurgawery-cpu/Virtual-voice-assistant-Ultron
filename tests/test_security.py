@@ -37,3 +37,19 @@ def test_path_policy_rejects_system_files(tmp_path: Path, monkeypatch: pytest.Mo
     manager = create_manager(tmp_path, monkeypatch)
     with pytest.raises(SecurityError):
         manager.safe_user_path("/etc/passwd")
+
+
+def test_undo_restores_file_from_backup(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _manager(tmp_path, monkeypatch)
+    source = Path.home() / "Documents" / "note.txt"
+    source.parent.mkdir(parents=True)
+    source.write_text("original", encoding="utf-8")
+    manager.backup_file(source)
+    source.write_text("edited", encoding="utf-8")
+
+    restored = manager.undo_last_file_operation()
+    assert restored == str(source.resolve())
+    assert source.read_text(encoding="utf-8") == "original"

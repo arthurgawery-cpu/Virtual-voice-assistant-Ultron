@@ -153,6 +153,9 @@ class SecurityManager:
         shutil.copy2(path, destination)
         if os.name != "nt":
             destination.chmod(0o600)
+        entries = self._journal()
+        entries.append({"kind": "backup", "source": str(path), "target": str(destination)})
+        self._save_journal(entries)
         return destination
 
     def _journal(self) -> list[dict[str, str]]:
@@ -188,17 +191,29 @@ class SecurityManager:
         if not entries:
             raise SecurityError("Não há operação de arquivo para desfazer.")
         entry = entries[-1]
-        if entry.get("kind") != "trash":
-            raise SecurityError("A última operação não pode ser desfeita automaticamente.")
+        kind = entry.get("kind")
         source = Path(entry["source"])
         target = Path(entry["target"])
         self.safe_user_path(str(source), allow_missing=True)
         if not target.exists():
             raise FileNotFoundError(target)
-        source.parent.mkdir(parents=True, exist_ok=True)
-        if source.exists():
-            raise FileExistsError(f"O destino original já existe: {source}")
-        shutil.move(str(target), str(source))
+
+        if kind == "trash":
+            source.parent.mkdir(parents=True, exist_ok=True)
+            if source.exists():
+                raise FileExistsError(f"O destino original já existe: {source}")
+            shutil.move(str(target), str(source))
+        elif kind == "backup":
+            if not source.is_file() or not target.is_file():
+                raise SecurityError("O backup ou o arquivo original não é válido.")
+            safety_copy = self.backup_dir / (
+                f"before-undo-{secrets.token_hex(4)}-{source.name}"
+            )
+            shutil.copy2(source, safety_copy)
+            shutil.copy2(target, source)
+        else:
+            raise SecurityError("A última operação não pode ser desfeita automaticamente.")
+
         entries.pop()
         self._save_journal(entries)
         return str(source)

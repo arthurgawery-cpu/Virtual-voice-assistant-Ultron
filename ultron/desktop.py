@@ -24,6 +24,7 @@ def run_desktop(settings: Settings) -> int:
             QMenu,
             QMessageBox,
             QPlainTextEdit,
+            QInputDialog,
             QPushButton,
             QStyle,
             QSystemTrayIcon,
@@ -109,6 +110,22 @@ def run_desktop(settings: Settings) -> int:
                     f"O plugin {plugin_id} solicita:\n{permissions}\n\nAtivar este código Python confiável?",
                 )
                 if answer != QMessageBox.StandardButton.Yes:
+                    return
+                if not self.manager.security.has_pin():
+                    QMessageBox.warning(
+                        self,
+                        "PIN necessário",
+                        "Configure o PIN com 'ultron security set-pin' antes de ativar plugins.",
+                    )
+                    return
+                pin, accepted = QInputDialog.getText(
+                    self,
+                    "PIN de segurança",
+                    "Digite seu PIN para conceder as permissões:",
+                    QLineEdit.EchoMode.Password,
+                )
+                if not accepted or not self.manager.security.verify_pin(pin):
+                    QMessageBox.warning(self, "Acesso negado", "PIN incorreto ou operação cancelada.")
                     return
                 self.manager.enable(plugin_id)
             self.refresh()

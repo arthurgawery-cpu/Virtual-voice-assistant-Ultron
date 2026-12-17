@@ -360,6 +360,9 @@ def _plugins_command(args:argparse.Namespace,settings:Settings)->int:
             if not _confirm("ativar plugin e conceder as permissões acima"):
                 print("Ativação cancelada.")
                 return 1
+            if not core.security.authorize("plugins.enable", "pin", pin=_pin):
+                print("Ativação bloqueada: configure e informe o PIN.")
+                return 1
             manager.enable(args.plugin_id)
             print("Plugin ativado.")
             return 0
@@ -374,9 +377,18 @@ def _plugins_command(args:argparse.Namespace,settings:Settings)->int:
                 print(f"ERRO: {error}")
             return 1 if errors else 0
         if args.plugin_command=="install":
-            if not _confirm("instalar código Python local como plugin (começará desativado)"):
+            source = Path(args.source).expanduser().resolve()
+            manifest = manager._read_manifest(source)
+            print(f"Plugin: {manifest.name} v{manifest.version}")
+            print("Permissões declaradas:")
+            for permission in manifest.permissions:
+                print(f"- {permission}")
+            if not _confirm("instalar este código Python como plugin desativado"):
                 return 1
-            manager.install(args.source)
+            if not core.security.authorize("plugins.install", "pin", pin=_pin):
+                print("Instalação bloqueada: configure e informe o PIN.")
+                return 1
+            manager.install(source)
             print("Plugin instalado e mantido desativado até ativação explícita.")
             return 0
         if not core.security.authorize("plugins.remove", "pin", pin=_pin):
