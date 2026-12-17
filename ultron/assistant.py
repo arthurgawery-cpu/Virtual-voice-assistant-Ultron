@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import operator
+import re
 from datetime import datetime
 from typing import Any
 
@@ -93,16 +94,21 @@ class AssistantCore:
             return f"Hoje é {now.strftime('%d/%m/%Y')}."
         if normalized in {"ola", "oi", "bom dia", "boa tarde", "boa noite"}:
             return "Olá. Estou pronto para ajudar."
-        prefixes = ("quanto e ", "calcule ", "quanto eh ")
-        for prefix in prefixes:
-            if normalized.startswith(prefix):
-                expression = normalized[len(prefix):]
-                try:
-                    value = _safe_calculate(expression)
-                except (ValueError, SyntaxError, ZeroDivisionError, OverflowError):
-                    return "Não consegui interpretar essa conta com segurança."
-                rendered = str(int(value)) if value.is_integer() else f"{value:.6g}"
-                return f"O resultado é {rendered}."
+        match = re.search(
+            r"(?:quanto\s+(?:e|é)|calcule)\s+([0-9\s().+\-*/%]+)",
+            text,
+            re.IGNORECASE,
+        )
+        if match:
+            expression = re.sub(r"\s+", "", match.group(1))
+            if not expression or len(expression) > 80:
+                return "A expressão está vazia ou é longa demais."
+            try:
+                value = _safe_calculate(expression)
+            except (ValueError, SyntaxError, ZeroDivisionError, OverflowError):
+                return "Não consegui interpretar essa conta com segurança."
+            rendered = str(int(value)) if value.is_integer() else f"{value:.6g}"
+            return f"O resultado é {rendered}."
         return None
 
     def handle(

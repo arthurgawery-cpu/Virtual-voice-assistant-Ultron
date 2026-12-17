@@ -8,7 +8,6 @@ import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from types import ModuleType
 from typing import Any
 
 from ultron.config import Settings
@@ -288,8 +287,18 @@ class PluginManager:
                 raise ValueError(f"{key} precisa ser numérico.")
             if expected == "boolean" and not isinstance(value, bool):
                 raise ValueError(f"{key} precisa ser verdadeiro/falso.")
-            if isinstance(value, str) and len(value) > int(definition.get("maxLength", 4096)):
-                raise ValueError(f"{key} ultrapassa o tamanho máximo permitido.")
+            if isinstance(value, str):
+                if len(value) > int(definition.get("maxLength", 4096)):
+                    raise ValueError(f"{key} ultrapassa o tamanho máximo permitido.")
+                if len(value) < int(definition.get("minLength", 0)):
+                    raise ValueError(f"{key} está abaixo do tamanho mínimo permitido.")
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                if "minimum" in definition and value < definition["minimum"]:
+                    raise ValueError(f"{key} está abaixo do mínimo permitido.")
+                if "maximum" in definition and value > definition["maximum"]:
+                    raise ValueError(f"{key} está acima do máximo permitido.")
+            if "enum" in definition and value not in definition["enum"]:
+                raise ValueError(f"{key} tem um valor não permitido.")
 
     def tool_definitions(self) -> list[dict[str, Any]]:
         registry = self._registry()

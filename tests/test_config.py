@@ -26,14 +26,14 @@ def test_invalid_audio_threshold_is_rejected(tmp_path: Path) -> None:
         load_settings(config_path)
 
 
-def test_pin_policy_requires_hash(tmp_path: Path) -> None:
+def test_pin_policy_uses_private_data_store_not_toml(tmp_path: Path) -> None:
     original = load_settings().config_path.read_text(encoding="utf-8")
-    invalid = original.replace('default_policy = "confirm"', 'default_policy = "pin"')
+    valid = original.replace('default_policy = "confirm"', 'default_policy = "pin"')
     config_path = tmp_path / "settings.toml"
-    config_path.write_text(invalid, encoding="utf-8")
-
-    with pytest.raises(ConfigError, match="pin_hash"):
-        load_settings(config_path)
+    config_path.write_text(valid, encoding="utf-8")
+    settings = load_settings(config_path)
+    assert settings.security.default_policy == "pin"
+    assert "pin_hash" not in config_path.read_text(encoding="utf-8")
 
 
 def test_invalid_wake_word_threshold_is_rejected(tmp_path: Path) -> None:
